@@ -8,6 +8,7 @@ import './styles.css'
 type Message = { role: 'assistant' | 'user'; text: string; id?: string; memorySuggestion?: string; memoryCategory?: string; memorySaved?: boolean }
 type Conversation = { id: string; title: string; updated_at: string }
 type Reminder = { id: string; title: string; details: string | null; due_at: string | null; is_done: boolean }
+type CalendarEvent = { id: string; title: string; details: string | null; location: string | null; starts_at: string; ends_at: string | null }
 type MemoryItem = { id: string; category: string; content: string; is_active: boolean; created_at: string }
 type SpeechRecognitionLike = {
   lang: string; interimResults: boolean; onresult: ((event: { results: { [index: number]: { [index: number]: { transcript: string } } } }) => void) | null
@@ -29,8 +30,16 @@ export default function App() {
   const [messages, setMessages] = useState(initial)
   const [conversationId, setConversationId] = useState<string | null>(null)
   const [conversations, setConversations] = useState<Conversation[]>([])
-  const [activeView, setActiveView] = useState<'chat' | 'reminders' | 'memory'>('chat')
+  const [activeView, setActiveView] = useState<'chat' | 'reminders' | 'memory' | 'calendar'>('chat')
   const [reminders, setReminders] = useState<Reminder[]>([])
+  const [calendarEvents, setCalendarEvents] = useState<CalendarEvent[]>([])
+  const [calendarTitle, setCalendarTitle] = useState('')
+  const [calendarDetails, setCalendarDetails] = useState('')
+  const [calendarLocation, setCalendarLocation] = useState('')
+  const [calendarStartsAt, setCalendarStartsAt] = useState('')
+  const [calendarEndsAt, setCalendarEndsAt] = useState('')
+  const [calendarSaving, setCalendarSaving] = useState(false)
+  const [calendarError, setCalendarError] = useState('')
   const [memories, setMemories] = useState<MemoryItem[]>([])
   const [memoriesLoading, setMemoriesLoading] = useState(false)
   const [memorySaving, setMemorySaving] = useState(false)
@@ -145,6 +154,49 @@ export default function App() {
   useEffect(() => {
     if (activeView === 'reminders' && session?.user.id) void loadReminders()
   }, [activeView, session?.user.id])
+
+  async function loadCalendarEvents() {
+    if (!supabase || !session?.user.id) return
+    setCalendarError('')
+    const { data, error } = await supabase.from('calendar_events')
+      .select('id, title, details, location, starts_at, ends_at')
+      .eq('user_id', session.user.id).gte('starts_at', new Date(Date.now() - 86400000).toISOString())
+      .order('starts_at', { ascending: true }).limit(100)
+    if (error) setCalendarError('Não foi possível carregar sua agenda.')
+    else setCalendarEvents(data || [])
+  }
+
+  useEffect(() => {
+    if (activeView === 'calendar' && session?.user.id) void loadCalendarEvents()
+  }, [activeView, session?.user.id])
+
+  async function saveCalendarEvent(event: FormEvent) {
+    event.preventDefault()
+    if (!supabase || !session?.user.id || !calendarTitle.trim() || !calendarStartsAt || calendarSaving) return
+    setCalendarSaving(true); setCalendarError('')
+    const payload = {
+      user_id: session.user.id, title: calendarTitle.trim(),
+      details: calendarDetails.trim() || null, location: calendarLocation.trim() || null,
+      starts_at: new Date(calendarStartsAt).toISOString(),
+      ends_at: calendarEndsAt ? new Date(calendarEndsAt).toISOString() : null
+    }
+    const { error } = await supabase.from('calendar_events').insert(payload)
+    if (error) setCalendarError('Não foi possível salvar o compromisso. Confira a data e tente novamente.')
+    else {
+      setCalendarTitle(''); setCalendarDetails(''); setCalendarLocation('')
+      setCalendarStartsAt(''); setCalendarEndsAt('')
+      await loadCalendarEvents()
+    }
+    setCalendarSaving(false)
+  }
+
+  async function deleteCalendarEvent(item: CalendarEvent) {
+    if (!supabase || !session?.user.id) return
+    if (!window.confirm('Excluir este compromisso da agenda?')) return
+    const { error } = await supabase.from('calendar_events').delete().eq('id', item.id).eq('user_id', session.user.id)
+    if (error) setCalendarError('Não foi possível excluir o compromisso.')
+    else setCalendarEvents(prev => prev.filter(row => row.id !== item.id))
+  }
 
   async function loadMemories() {
     if (!supabase || !session?.user.id) return
@@ -387,7 +439,7 @@ export default function App() {
         </div>)}
       </div>
       <button className={"nav-item " + (activeView === "chat" ? "active" : "")} onClick={() => { setActiveView("chat"); setMenuOpen(false) }}><Sparkles size={18}/> Conversar</button>
-      <button className="nav-item"><CalendarDays size={18}/> Agenda <span className="soon">EM BREVE</span></button>
+      <button className={"nav-item " + (activeView === "calendar" ? "active" : "")} onClick={() => { setActiveView("calendar"); setMenuOpen(false) }}><CalendarDays size={18}/> Agenda</button>
       <button className={"nav-item " + (activeView === "reminders" ? "active" : "")} onClick={() => { setActiveView("reminders"); setMenuOpen(false) }}><Check size={18}/> Lembretes</button>
       <button className={"nav-item " + (activeView === "memory" ? "active" : "")} onClick={() => { setActiveView("memory"); setMenuOpen(false) }}><Heart size={18}/> Minha memória</button>
       <div className="sidebar-bottom"><div className="privacy"><div className="privacy-dot"/><div><b>Seu espaço, suas regras</b><small>Privacidade em primeiro lugar</small></div></div><button className="nav-item"><Settings2 size={18}/> Configurações</button><button className="nav-item" onClick={signOut}><LogOut size={17}/> Sair da conta</button><div className="version">SILVIA AI · VERSÃO 0.2.0</div></div>
@@ -396,7 +448,24 @@ export default function App() {
     <main className="main-panel">
       <header className="topbar"><button className="mobile-menu" onClick={() => setMenuOpen(true)}><Menu size={20}/></button><div className="status"><span className="status-dot"/> Acesso privado ativo</div><div className="top-actions"><span className="secure"><span/> {session.user.email}</span><button className="avatar">{(session.user.email?.[0] || 'S').toUpperCase()}</button></div></header>
       <section className="workspace">
-        {activeView === 'memory' ? <div className="reminders-page memory-page">
+        {activeView === 'calendar' ? <div className="reminders-page">
+          <div className="reminders-heading"><div className="eyebrow"><CalendarDays size={13}/> ORGANIZAÇÃO PESSOAL</div><h1>Minha agenda<span>.</span></h1><p>Cadastre compromissos e mantenha seus horários organizados. A criação é sempre confirmada por você.</p></div>
+          <form className="reminder-form" onSubmit={saveCalendarEvent}>
+            <div className="reminder-form-title"><span>NOVO COMPROMISSO</span><CalendarCheck size={16}/></div>
+            <label>Nome do compromisso<input value={calendarTitle} onChange={e => setCalendarTitle(e.target.value)} placeholder="Ex.: Consulta, reunião, aniversário..." maxLength={300} required/></label>
+            <label>Data e horário de início<input type="datetime-local" value={calendarStartsAt} onChange={e => setCalendarStartsAt(e.target.value)} required/></label>
+            <label>Data e horário de término (opcional)<input type="datetime-local" value={calendarEndsAt} onChange={e => setCalendarEndsAt(e.target.value)}/></label>
+            <label>Local (opcional)<input value={calendarLocation} onChange={e => setCalendarLocation(e.target.value)} placeholder="Endereço ou local"/></label>
+            <label>Detalhes (opcional)<textarea value={calendarDetails} onChange={e => setCalendarDetails(e.target.value)} placeholder="Informações adicionais..." rows={2}/></label>
+            <div className="reminder-form-actions"><button className="reminder-save" type="submit" disabled={calendarSaving || !calendarTitle.trim() || !calendarStartsAt}>{calendarSaving ? 'Salvando...' : 'Adicionar à agenda'}</button></div>
+          </form>
+          {calendarError && <div className="chat-error">{calendarError}</div>}
+          <div className="reminders-list-heading"><strong>Próximos compromissos</strong><span>{calendarEvents.length} agendados</span></div>
+          {calendarEvents.length === 0 ? <div className="reminders-empty"><CalendarCheck size={27}/><strong>Sua agenda está livre</strong><span>Adicione um compromisso acima.</span></div> : <div className="reminder-list">{calendarEvents.map(item => <article className="reminder-card" key={item.id}>
+            <div className="reminder-info"><strong>{item.title}</strong><span><Clock size={12}/>{new Date(item.starts_at).toLocaleString('pt-BR', { dateStyle: 'full', timeStyle: 'short' })}</span>{item.location && <p>{item.location}</p>}{item.details && <p>{item.details}</p>}</div>
+            <div className="reminder-actions"><button onClick={() => deleteCalendarEvent(item)} title="Excluir compromisso"><Trash2 size={14}/></button></div>
+          </article>)}</div>}
+        </div> : activeView === 'memory' ? <div className="reminders-page memory-page">
           <div className="reminders-heading"><div className="eyebrow"><Heart size={13}/> MEMÓRIA PESSOAL</div><h1>O que a Silvia lembra<span>.</span></h1><p>Você controla o que fica salvo. Memórias desativadas não entram no contexto das respostas.</p></div>
           <form className="reminder-form" onSubmit={saveMemory}>
             <div className="reminder-form-title"><span>{editingMemoryId ? 'EDITAR MEMÓRIA' : 'ENSINAR ALGO À SILVIA'}</span><Heart size={16}/></div>
