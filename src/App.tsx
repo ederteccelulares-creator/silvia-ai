@@ -484,13 +484,13 @@ export default function App() {
         {activeView === 'calendar' ? <div className="reminders-page">
           <div className="reminders-heading"><div className="eyebrow"><CalendarDays size={13}/> ORGANIZAÇÃO PESSOAL</div><h1>Minha agenda<span>.</span></h1><p>Cadastre compromissos e mantenha seus horários organizados. A criação é sempre confirmada por você.</p></div>
           <form className="reminder-form" onSubmit={saveCalendarEvent}>
-            <div className="reminder-form-title"><span>NOVO COMPROMISSO</span><CalendarCheck size={16}/></div>
+            <div className="reminder-form-title"><span>{editingCalendarId ? "EDITAR COMPROMISSO" : "NOVO COMPROMISSO"}</span><CalendarCheck size={16}/></div>
             <label>Nome do compromisso<input value={calendarTitle} onChange={e => setCalendarTitle(e.target.value)} placeholder="Ex.: Consulta, reunião, aniversário..." maxLength={300} required/></label>
             <label>Data e horário de início<input type="datetime-local" value={calendarStartsAt} onChange={e => setCalendarStartsAt(e.target.value)} required/></label>
             <label>Data e horário de término (opcional)<input type="datetime-local" value={calendarEndsAt} onChange={e => setCalendarEndsAt(e.target.value)}/></label>
             <label>Local (opcional)<input value={calendarLocation} onChange={e => setCalendarLocation(e.target.value)} placeholder="Endereço ou local"/></label>
             <label>Detalhes (opcional)<textarea value={calendarDetails} onChange={e => setCalendarDetails(e.target.value)} placeholder="Informações adicionais..." rows={2}/></label>
-            <div className="reminder-form-actions"><button className="reminder-save" type="submit" disabled={calendarSaving || !calendarTitle.trim() || !calendarStartsAt}>{calendarSaving ? 'Salvando...' : 'Adicionar à agenda'}</button></div>
+            <div className="reminder-form-actions"><button className="reminder-save" type="submit" disabled={calendarSaving || !calendarTitle.trim() || !calendarStartsAt || (!!calendarEndsAt && new Date(calendarEndsAt) <= new Date(calendarStartsAt))}>{calendarSaving ? 'Salvando...' : editingCalendarId ? 'Salvar alterações' : 'Adicionar à agenda'}</button></div>
           </form>
           {editingCalendarId && <button type="button" className="reminder-cancel" onClick={resetCalendarForm}>Cancelar edição</button>}{calendarError && <div className="chat-error">{calendarError}</div>}
           <div className="reminders-list-heading"><strong>Próximos compromissos</strong><span>{calendarEvents.length} agendados</span></div>
