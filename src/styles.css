@@ -117,3 +117,174 @@
 @keyframes conversation-listening{0%,100%{transform:scale(1.12)}50%{transform:scale(1.2)}}
 @media(max-width:760px){.conversation-avatar-wrap{width:42px;height:42px;flex-basis:42px;border-radius:12px}}
 @media(prefers-reduced-motion:reduce){.conversation-avatar-wrap img{animation:none!important}}
+
+
+/* SILVIA IA — identidade visual premium */
+:root{
+ --silvia-bg:#080711;--silvia-panel:#100e1b;--silvia-panel-2:#151225;
+ --silvia-line:rgba(190,164,255,.13);--silvia-text:#f5f1ff;
+ --silvia-muted:#a29bb8;--silvia-accent:#b68cff;--silvia-cyan:#76d9ef;
+}
+.app-shell{
+ background:
+ radial-gradient(ellipse at 52% 0%,rgba(117,72,185,.16),transparent 38%),
+ radial-gradient(ellipse at 100% 70%,rgba(50,118,157,.08),transparent 35%),
+ var(--silvia-bg);
+ color:var(--silvia-text)
+}
+.sidebar{
+ background:linear-gradient(180deg,rgba(17,14,29,.98),rgba(10,9,18,.99));
+ border-right:1px solid var(--silvia-line);padding:25px 16px
+}
+.brand-mark{background:linear-gradient(145deg,#c19aff,#6b50bd);box-shadow:0 8px 26px #9368e344}
+.brand strong span,.welcome h1 span,.reminders-heading h1 span{color:#c39cff}
+.new-chat{border:1px solid rgba(178,139,255,.3);background:linear-gradient(110deg,rgba(111,75,164,.23),rgba(42,32,69,.45));color:#f0e7ff}
+.new-chat:hover{background:rgba(133,94,192,.3)}
+.nav-item{color:#b6afc7;border-radius:11px;padding:12px 11px}
+.nav-item.active{background:linear-gradient(100deg,rgba(137,98,203,.22),rgba(87,69,137,.09));color:#fff;box-shadow:inset 2px 0 #bd9aff}
+.nav-item.active svg{color:#c7a7ff}
+.privacy{border-color:var(--silvia-line);background:rgba(255,255,255,.018)}
+.main-panel{background:transparent}
+.topbar{height:68px;border-bottom:1px solid var(--silvia-line);background:rgba(9,8,17,.58);backdrop-filter:blur(18px)}
+.status{color:#c1b9d2}
+.status-dot{background:#72e0bd;box-shadow:0 0 12px #72e0bd}
+.secure{color:#a69db8}
+.avatar{border:1px solid rgba(190,154,255,.4);background:linear-gradient(145deg,#49336f,#211a37);color:#e9d9ff}
+.workspace{
+ width:min(1060px,calc(100% - 72px));padding:30px 0 24px;
+ justify-content:flex-start;gap:0
+}
+.welcome.silvia-welcome{
+ position:relative;width:100%;padding:0 0 23px;margin:0 auto 14px;
+ display:flex;flex-direction:column;align-items:center;
+}
+.silvia-stage{
+ position:relative;width:min(100%,620px);height:clamp(300px,42vh,420px);
+ margin:0 auto 2px;display:grid;place-items:center;isolation:isolate;overflow:visible
+}
+.silvia-stage:before{
+ content:"";position:absolute;z-index:-2;width:72%;height:68%;bottom:1%;
+ background:radial-gradient(ellipse,rgba(151,104,231,.2),rgba(63,107,166,.08) 44%,transparent 72%);
+ filter:blur(22px)
+}
+.silvia-aura{
+ position:absolute;width:250px;height:250px;border-radius:50%;
+ background:radial-gradient(circle,rgba(157,113,230,.17),rgba(109,84,170,.06) 48%,transparent 72%);
+ filter:blur(7px);animation:silvia-aura-breathe 5s ease-in-out infinite
+}
+.silvia-orbit{border-color:rgba(174,146,232,.22)!important;opacity:.7}
+.silvia-orbit-one{width:275px;height:275px}
+.silvia-orbit-two{width:320px;height:320px;border-color:rgba(105,204,225,.12)!important}
+.silvia-character{
+ position:relative;z-index:2;height:100%;width:auto;max-width:80%;
+ object-fit:contain;object-position:center bottom;
+ filter:drop-shadow(0 18px 42px rgba(0,0,0,.38)) drop-shadow(0 0 22px rgba(166,123,239,.17));
+ transform-origin:50% 80%;animation:silvia-idle 5.5s ease-in-out infinite
+}
+.silvia-character.is-speaking{animation:silvia-speaking .48s ease-in-out infinite alternate}
+.silvia-character.is-listening{animation:silvia-listening 1.2s ease-in-out infinite}
+@keyframes silvia-idle{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
+@keyframes silvia-speaking{from{transform:translateY(0) scale(1)}to{transform:translateY(-3px) scale(1.018)}}
+@keyframes silvia-listening{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-4px) scale(1.012)}}
+@keyframes silvia-aura-breathe{0%,100%{transform:scale(.94);opacity:.65}50%{transform:scale(1.08);opacity:1}}
+.silvia-spark{color:#d9c2ff;text-shadow:0 0 15px #b88cff}
+.eyebrow{color:#c3a1ff;letter-spacing:2.3px;font-size:9px}
+.silvia-welcome h1{font:600 clamp(31px,3.4vw,42px) Manrope;letter-spacing:-1.8px;margin:12px 0 7px}
+.silvia-welcome p{font-size:14px;color:#b2a9c4}
+.silvia-live{
+ display:inline-flex;align-items:center;gap:8px;margin-top:14px;padding:8px 14px;
+ border:1px solid rgba(178,145,237,.22);border-radius:30px;
+ background:rgba(126,91,184,.1);color:#d8c8f3;font-size:11px
+}
+.silvia-live i{width:6px;height:6px;border-radius:50%;background:#7de0c2;box-shadow:0 0 10px #7de0c2}
+.chat-area{width:min(760px,100%);margin:0 auto}
+.messages{
+ max-height:38vh;padding:12px 9px 20px;gap:20px;
+ scrollbar-color:rgba(176,146,225,.35) transparent
+}
+.message-row{gap:11px}
+.mini-avatar{
+ width:34px;height:34px;border-radius:12px;
+ background:linear-gradient(145deg,#403061,#211a34);color:#d6baff;
+ border:1px solid rgba(190,157,255,.2)
+}
+.message-content{min-width:0}
+.bubble{
+ max-width:min(82%,680px);padding:15px 18px;
+ background:linear-gradient(145deg,rgba(26,22,40,.96),rgba(17,15,27,.98));
+ border:1px solid rgba(183,159,225,.15);border-radius:5px 17px 17px 17px;
+ color:#e8e1f2;font-size:14px;line-height:1.75;
+ box-shadow:0 9px 28px rgba(0,0,0,.12)
+}
+.user .bubble{
+ background:linear-gradient(135deg,rgba(82,61,125,.65),rgba(44,36,68,.88));
+ border-color:rgba(184,151,245,.22);color:#f5efff;
+ border-radius:17px 5px 17px 17px
+}
+.composer{
+ border:1px solid rgba(185,157,235,.22);
+ background:linear-gradient(145deg,rgba(24,20,38,.98),rgba(14,13,24,.98));
+ border-radius:19px;padding:14px 16px 12px;
+ box-shadow:0 18px 50px rgba(0,0,0,.28),0 0 32px rgba(121,87,179,.08)
+}
+.composer:focus-within{border-color:rgba(190,154,255,.62);box-shadow:0 0 0 3px rgba(171,130,236,.1),0 18px 50px rgba(0,0,0,.28)}
+.composer textarea{font-size:14px;color:#f6f0ff}
+.composer textarea::placeholder{color:#817991}
+.mic-button,.send-button{width:40px;height:38px;border-radius:12px}
+.mic-button{border-color:rgba(178,150,225,.22);background:#211b31;color:#d4c2f2}
+.send-button{background:linear-gradient(135deg,#b58aff,#7656c5);box-shadow:0 5px 16px #8c65d34a}
+.hint,.disclaimer{color:#8d849e}
+.suggestions{margin:19px auto 0;gap:9px}
+.suggestions>span{color:#8e84a1}
+.suggestions button{background:rgba(26,22,40,.8);border-color:rgba(176,148,225,.17);color:#c4bad5;padding:9px 13px}
+.suggestions button:hover{border-color:#a98be1;color:#f3eaff;background:rgba(103,78,151,.2)}
+.conversation-heading{
+ width:min(760px,100%);margin:0 auto 12px;padding:11px 15px;
+ border:1px solid var(--silvia-line);border-radius:16px;
+ background:linear-gradient(110deg,rgba(28,23,44,.94),rgba(15,14,25,.9));
+ box-shadow:0 8px 28px rgba(0,0,0,.14)
+}
+.conversation-avatar-wrap{border-color:rgba(189,154,255,.38);background:radial-gradient(circle at 50% 30%,rgba(169,125,238,.32),#20182e 72%)}
+.conversation-heading strong{color:#f5efff}
+.conversation-heading span{color:#a49ab7}
+.conversation-heading .conversation-online{color:#8dd9bd}
+footer{border-top:1px solid var(--silvia-line);color:#827a92}
+.reminders-page{width:min(760px,100%);margin:0 auto}
+.reminders-heading h1{font:650 34px Manrope;letter-spacing:-1.3px}
+.reminders-heading p{color:#aaa1ba;line-height:1.65}
+.reminder-form,.reminder-card,.reminders-empty{
+ background:linear-gradient(145deg,rgba(25,21,39,.94),rgba(15,14,24,.96));
+ border:1px solid var(--silvia-line);border-radius:17px
+}
+.reminder-form{padding:22px;box-shadow:0 15px 40px rgba(0,0,0,.16)}
+.reminder-form-title{color:#d0b7ff}
+.reminder-form input,.reminder-form textarea,.reminder-form select{
+ background:#0c0b15!important;border-color:rgba(182,158,224,.2)!important;color:#f3edff!important;border-radius:10px!important
+}
+.reminder-save{background:linear-gradient(120deg,#b38aff,#7956c2)!important;border-radius:11px!important}
+.reminder-card{padding:16px 18px}
+.reminders-list-heading{color:#e6def2}
+.reminders-empty{color:#b5a9c9}
+@media(max-width:760px){
+ .workspace{width:calc(100% - 32px);padding:18px 0 16px}
+ .topbar{background:rgba(9,8,17,.8)}
+ .silvia-stage{height:clamp(245px,32vh,310px);width:100%;margin-bottom:3px}
+ .silvia-character{max-width:84%}
+ .silvia-orbit-one{width:210px;height:210px}
+ .silvia-orbit-two{width:245px;height:245px}
+ .silvia-aura{width:190px;height:190px}
+ .silvia-welcome{padding-bottom:18px}
+ .silvia-welcome h1{font-size:32px;margin-top:9px}
+ .silvia-welcome p{font-size:13px}
+ .messages{max-height:42vh;padding:8px 2px 14px;gap:15px}
+ .bubble{font-size:13px;padding:12px 14px;max-width:90%}
+ .composer{border-radius:16px;padding:12px 13px 10px}
+ .suggestions{margin-top:14px}
+ .suggestions button{font-size:10px}
+ .reminders-heading h1{font-size:29px}
+ .reminder-form{padding:17px}
+ footer{height:40px;font-size:9px}
+}
+@media(prefers-reduced-motion:reduce){
+ .silvia-character,.silvia-aura{animation:none!important}
+}
