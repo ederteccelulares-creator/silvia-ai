@@ -146,7 +146,7 @@ export default function App() {
     event.preventDefault()
     if (!supabase || !session?.user.id || !reminderTitle.trim() || reminderSaving) return
     setReminderSaving(true); setReminderError('')
-    const payload = { title: reminderTitle.trim(), details: reminderDetails.trim() || null, due_at: reminderDueAt ? new Date(reminderDueAt).toISOString() : null, updated_at: new Date().toISOString() }
+    const payload = { title: reminderTitle.trim(), details: reminderDetails.trim() || null, due_at: reminderDueAt ? new Date(reminderDueAt).toISOString() : null, notified_at: null, updated_at: new Date().toISOString() }
     const result = editingReminderId
       ? await supabase.from('reminders').update(payload).eq('id', editingReminderId).eq('user_id', session.user.id)
       : await supabase.from('reminders').insert({ ...payload, user_id: session.user.id })
@@ -162,7 +162,7 @@ export default function App() {
 
   async function toggleReminder(item: Reminder) {
     if (!supabase || !session?.user.id) return
-    const { error } = await supabase.from('reminders').update({ is_done: !item.is_done, updated_at: new Date().toISOString() }).eq('id', item.id).eq('user_id', session.user.id)
+    const { error } = await supabase.from('reminders').update({ is_done: !item.is_done, notified_at: item.is_done ? null : undefined, updated_at: new Date().toISOString() }).eq('id', item.id).eq('user_id', session.user.id)
     if (error) setReminderError('Não foi possível atualizar o lembrete.')
     else setReminders(prev => prev.map(row => row.id === item.id ? { ...row, is_done: !row.is_done } : row))
   }
