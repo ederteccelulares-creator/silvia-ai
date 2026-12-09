@@ -242,33 +242,40 @@ export default function App() {
   async function send(text = draft) {
     const value = text.trim()
     if (!value || chatSaving || chatLoading) return
-    const reply = 'Recebi sua mensagem. Minha conexão com a inteligência artificial ainda está sendo preparada; por enquanto, não vou inventar respostas nem executar ações que ainda não estão conectadas.'
-    const userMessage: Message = { role: 'user', text: value }
-    const assistantMessage: Message = { role: 'assistant', text: reply }
-    setMessages(prev => [...prev, userMessage, assistantMessage])
-    setDraft(''); setChatError('')
-    if (!supabase || !session?.user.id) return
-    setChatSaving(true)
+    if (!supabase || !session?.user.id) {
+      setChatError('Entre na sua conta para conversar com a Silvia.')
+      return
+    }
+    setDraft(''); setChatError(''); setChatSaving(true)
+    const optimisticUser: Message = { role: 'user', text: value }
+    setMessages(prev => [...prev, optimisticUser])
     try {
       let activeConversationId = conversationId
       if (!activeConversationId) {
-        const { data: created, error: createError } = await supabase.from('conversations')
+        const { data: created, error } = await supabase.from('conversations')
           .insert({ user_id: session.user.id, title: value.slice(0, 70) || 'Nova conversa' })
           .select('id').single()
-        if (createError) throw createError
+        if (error) throw error
         activeConversationId = created.id
         setConversationId(activeConversationId)
       }
-      const { error: insertError } = await supabase.from('messages').insert([
-        { conversation_id: activeConversationId, user_id: session.user.id, role: 'user', content: value },
-        { conversation_id: activeConversationId, user_id: session.user.id, role: 'assistant', content: reply },
-      ])
-      if (insertError) throw insertError
+      const { data, error } = await supabase.functions.invoke('silvia-chat', {
+        body: { conversation_id: activeConversationId, message: value }
+      })
+      if (error) throw error
+      if (!data?.reply) throw new Error('A Silvia não retornou uma resposta.')
+      const assistantMessage: Message = { role: 'assistant', text: data.reply }
+      setMessages(prev => [...prev, assistantMessage])
       const updatedAt = new Date().toISOString()
-      await supabase.from('conversations').update({ updated_at: updatedAt }).eq('id', activeConversationId).eq('user_id', session.user.id)
-      setConversations(prev => { const existing = prev.find(item => item.id === activeConversationId); const item = { id: activeConversationId!, title: existing?.title || value.slice(0, 70), updated_at: updatedAt }; return [item, ...prev.filter(row => row.id !== activeConversationId)].slice(0, 50) })
+      setConversations(prev => {
+        const existing = prev.find(item => item.id === activeConversationId)
+        const item = { id: activeConversationId!, title: existing?.title || value.slice(0, 70), updated_at: updatedAt }
+        return [item, ...prev.filter(row => row.id !== activeConversationId)].slice(0, 50)
+      })
+      if (data.reply) speak(data.reply)
     } catch (error) {
-      setChatError('A mensagem apareceu nesta tela, mas não foi salva no banco. Verifique a conexão e tente novamente. ' + (error instanceof Error ? error.message : ''))
+      setMessages(prev => [...prev, { role: 'assistant', text: 'Tive um problema para responder agora. Sua mensagem não foi processada pela inteligência artificial. Confira a configuração do serviço e tente novamente.' }])
+      setChatError(error instanceof Error ? error.message : 'Não foi possível conectar à inteligência artificial.')
     } finally { setChatSaving(false) }
   }
 
