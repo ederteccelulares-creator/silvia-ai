@@ -529,7 +529,7 @@ export default function App() {
             <div className="reminder-actions"><button onClick={() => editReminder(item)} title="Editar"><Pencil size={14}/></button><button onClick={() => removeReminder(item)} title="Excluir"><Trash2 size={14}/></button></div>
           </article>)}</div>}
         </div> : <>
-        <div className="welcome"><div className="orb"><div className="orb-core"><AudioLines size={34}/></div><i/><i/><i/></div><div className="eyebrow"><Sparkles size={13}/> SUA COMPANHEIRA INTELIGENTE</div><h1>Olá<span>.</span></h1><p>Estou aqui. O que você precisa hoje?</p></div>
+        <div className="welcome silvia-welcome"><div className="silvia-stage" aria-label="Silvia, sua assistente virtual"><div className="stage-glow"/><div className="stage-ring ring-one"/><div className="stage-ring ring-two"/><div className="silvia-character"><div className="silvia-hair"><div className="silvia-face"><div className="silvia-glasses"><i/><i/></div><div className="silvia-nose"/><div className="silvia-smile"/></div><div className="silvia-neck"/><div className="silvia-body"><span className="silvia-core"/></div></div><span className="spark spark-a"/><span className="spark spark-b"/><span className="spark spark-c"/></div><div className="silvia-presence"><span className="presence-dot"/> SILVIA ESTÁ AQUI</div></div><div className="eyebrow"><Sparkles size={13}/> SUA COMPANHEIRA INTELIGENTE</div><h1>Olá, eu sou a Silvia<span>.</span></h1><p>Seu espaço inteligente começa com uma conversa.</p></div>
         <div className="chat-area">
           {chatLoading && <div className="chat-notice">Carregando suas conversas salvas...</div>}
           {chatError && <div className="chat-error">{chatError}</div>}
