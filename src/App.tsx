@@ -39,6 +39,7 @@ export default function App() {
   const [calendarStartsAt, setCalendarStartsAt] = useState('')
   const [calendarEndsAt, setCalendarEndsAt] = useState('')
   const [calendarSaving, setCalendarSaving] = useState(false)
+  const [editingCalendarId, setEditingCalendarId] = useState<string | null>(null)
   const [calendarError, setCalendarError] = useState('')
   const [memories, setMemories] = useState<MemoryItem[]>([])
   const [memoriesLoading, setMemoriesLoading] = useState(false)
@@ -180,14 +181,28 @@ export default function App() {
       starts_at: new Date(calendarStartsAt).toISOString(),
       ends_at: calendarEndsAt ? new Date(calendarEndsAt).toISOString() : null
     }
-    const { error } = await supabase.from('calendar_events').insert(payload)
+    const result = editingCalendarId
+      ? await supabase.from('calendar_events').update({ ...payload, updated_at: new Date().toISOString() }).eq('id', editingCalendarId).eq('user_id', session.user.id)
+      : await supabase.from('calendar_events').insert(payload)
+    const { error } = result
     if (error) setCalendarError('Não foi possível salvar o compromisso. Confira a data e tente novamente.')
     else {
-      setCalendarTitle(''); setCalendarDetails(''); setCalendarLocation('')
+      setEditingCalendarId(null); setCalendarTitle(''); setCalendarDetails(''); setCalendarLocation('')
       setCalendarStartsAt(''); setCalendarEndsAt('')
       await loadCalendarEvents()
     }
     setCalendarSaving(false)
+  }
+
+  function editCalendarEvent(item: CalendarEvent) {
+    setEditingCalendarId(item.id); setCalendarTitle(item.title); setCalendarDetails(item.details || ''); setCalendarLocation(item.location || '')
+    setCalendarStartsAt(new Date(new Date(item.starts_at).getTime() - new Date(item.starts_at).getTimezoneOffset() * 60000).toISOString().slice(0, 16))
+    setCalendarEndsAt(item.ends_at ? new Date(new Date(item.ends_at).getTime() - new Date(item.ends_at).getTimezoneOffset() * 60000).toISOString().slice(0, 16) : '')
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+
+  function resetCalendarForm() {
+    setEditingCalendarId(null); setCalendarTitle(''); setCalendarDetails(''); setCalendarLocation(''); setCalendarStartsAt(''); setCalendarEndsAt('')
   }
 
   async function deleteCalendarEvent(item: CalendarEvent) {
@@ -477,11 +492,11 @@ export default function App() {
             <label>Detalhes (opcional)<textarea value={calendarDetails} onChange={e => setCalendarDetails(e.target.value)} placeholder="Informações adicionais..." rows={2}/></label>
             <div className="reminder-form-actions"><button className="reminder-save" type="submit" disabled={calendarSaving || !calendarTitle.trim() || !calendarStartsAt}>{calendarSaving ? 'Salvando...' : 'Adicionar à agenda'}</button></div>
           </form>
-          {calendarError && <div className="chat-error">{calendarError}</div>}
+          {editingCalendarId && <button type="button" className="reminder-cancel" onClick={resetCalendarForm}>Cancelar edição</button>}{calendarError && <div className="chat-error">{calendarError}</div>}
           <div className="reminders-list-heading"><strong>Próximos compromissos</strong><span>{calendarEvents.length} agendados</span></div>
           {calendarEvents.length === 0 ? <div className="reminders-empty"><CalendarCheck size={27}/><strong>Sua agenda está livre</strong><span>Adicione um compromisso acima.</span></div> : <div className="reminder-list">{calendarEvents.map(item => <article className="reminder-card" key={item.id}>
             <div className="reminder-info"><strong>{item.title}</strong><span><Clock size={12}/>{new Date(item.starts_at).toLocaleString('pt-BR', { dateStyle: 'full', timeStyle: 'short' })}</span>{item.location && <p>{item.location}</p>}{item.details && <p>{item.details}</p>}</div>
-            <div className="reminder-actions"><button onClick={() => deleteCalendarEvent(item)} title="Excluir compromisso"><Trash2 size={14}/></button></div>
+            <div className="reminder-actions"><button onClick={() => editCalendarEvent(item)} title="Editar compromisso"><Pencil size={14}/></button><button onClick={() => deleteCalendarEvent(item)} title="Excluir compromisso"><Trash2 size={14}/></button></div>
           </article>)}</div>}
         </div> : activeView === 'memory' ? <div className="reminders-page memory-page">
           <div className="reminders-heading"><div className="eyebrow"><Heart size={13}/> MEMÓRIA PESSOAL</div><h1>O que a Silvia lembra<span>.</span></h1><p>Você controla o que fica salvo. Memórias desativadas não entram no contexto das respostas.</p></div>
