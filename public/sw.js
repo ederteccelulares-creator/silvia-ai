@@ -3,8 +3,6 @@ self.addEventListener('push', event => {
   try { if (event.data) payload = { ...payload, ...event.data.json() }; } catch {}
   event.waitUntil(self.registration.showNotification(payload.title || 'SILVIA AI', {
     body: payload.body || 'Você tem um lembrete.',
-    icon: '/icons/icon-192.png',
-    badge: '/icons/badge-96.png',
     data: { url: payload.url || '/?view=reminders' },
     tag: payload.tag || 'silvia-reminder',
     renotify: false
