@@ -35,9 +35,11 @@ Deno.serve(async (req: Request) => {
   if (authError || !authData.user) return new Response(JSON.stringify({ error: "Sessão inválida. Entre novamente." }), { status: 401, headers: corsHeaders });
   const userId = authData.user.id;
 
-  let body: { conversation_id?: string; message?: string };
+  let body: { conversation_id?: string; message?: string; local_now?: string; timezone?: string };
   try { body = await req.json(); } catch { return new Response(JSON.stringify({ error: "Requisição inválida." }), { status: 400, headers: corsHeaders }); }
   const conversationId = body.conversation_id;
+  const clientNow = typeof body.local_now === 'string' && !Number.isNaN(Date.parse(body.local_now)) ? body.local_now : new Date().toISOString();
+  const timezone = typeof body.timezone === 'string' && body.timezone.length <= 80 ? body.timezone : 'UTC';
   const message = typeof body.message === "string" ? body.message.trim() : "";
   if (!conversationId || !message || message.length > 12000) return new Response(JSON.stringify({ error: "Informe uma conversa e uma mensagem de até 12.000 caracteres." }), { status: 400, headers: corsHeaders });
 
@@ -72,7 +74,7 @@ Deno.serve(async (req: Request) => {
     headers: { "Authorization": "Bearer " + openAiKey, "Content-Type": "application/json" },
     body: JSON.stringify({
       model,
-      instructions: baseInstructions + memoryContext,
+      instructions: baseInstructions + memoryContext + `\n\nContexto temporal do dispositivo: agora é ${clientNow}; fuso horário IANA: ${timezone}. Use esse contexto para interpretar expressões como hoje, amanhã e sexta-feira. Se o usuário pedir para agendar algo e a data ou hora estiver ambígua ou ausente, faça uma pergunta em vez de inventar. Nunca assuma que o compromisso foi salvo: apenas proponha; a pessoa precisa confirmar na interface.`,
       input,
       tools: [{ type: "web_search" }],
       tool_choice: "auto",
@@ -81,9 +83,13 @@ Deno.serve(async (req: Request) => {
         properties: {
           answer: { type: "string" },
           memory_suggestion: { type: "string" },
-          memory_category: { type: "string", enum: ["preferência", "pessoal", "rotina", "trabalho", "objetivo", "outro"] }
+          memory_category: { type: "string", enum: ["preferência", "pessoal", "rotina", "trabalho", "objetivo", "outro"] },
+          calendar_suggestion: { type: "object", additionalProperties: false, properties: {
+            title: { type: "string" }, details: { type: "string" }, location: { type: "string" },
+            starts_at: { type: "string" }, ends_at: { type: "string" }
+          }, required: ["title", "details", "location", "starts_at", "ends_at"] }
         },
-        required: ["answer", "memory_suggestion", "memory_category"]
+        required: ["answer", "memory_suggestion", "memory_category", "calendar_suggestion"]
       } } },
       max_output_tokens: 2000,
       store: false
@@ -98,12 +104,16 @@ Deno.serve(async (req: Request) => {
   const outputText = (result.output || []).flatMap((item: { type?: string; content?: { type?: string; text?: string }[] }) =>
     item.type === "message" ? (item.content || []).filter(part => part.type === "output_text").map(part => part.text || "") : []
   ).join("\n").trim();
-  let structured: { answer?: string; memory_suggestion?: string; memory_category?: string };
+  let structured: { answer?: string; memory_suggestion?: string; memory_category?: string; calendar_suggestion?: { title?: string; details?: string; location?: string; starts_at?: string; ends_at?: string } };
   try { structured = JSON.parse(outputText); } catch { return new Response(JSON.stringify({ error: "A resposta da Silvia veio em formato inválido. Tente novamente." }), { status: 502, headers: corsHeaders }); }
   const reply = typeof structured.answer === "string" ? structured.answer.trim() : "";
   const memorySuggestion = typeof structured.memory_suggestion === "string" ? structured.memory_suggestion.trim().slice(0, 500) : "";
   const allowedCategories = ["preferência", "pessoal", "rotina", "trabalho", "objetivo", "outro"];
   const memoryCategory = allowedCategories.includes(structured.memory_category || "") ? structured.memory_category : "outro";
+  const proposedEvent = structured.calendar_suggestion;
+  const calendarSuggestion = proposedEvent && typeof proposedEvent.title === 'string' && proposedEvent.title.trim() && typeof proposedEvent.starts_at === 'string' && !Number.isNaN(Date.parse(proposedEvent.starts_at))
+    ? { title: proposedEvent.title.trim().slice(0, 300), details: String(proposedEvent.details || '').slice(0, 2000), location: String(proposedEvent.location || '').slice(0, 500), starts_at: proposedEvent.starts_at, ends_at: typeof proposedEvent.ends_at === 'string' && !Number.isNaN(Date.parse(proposedEvent.ends_at)) ? proposedEvent.ends_at : '' }
+    : null;
   if (!reply) return new Response(JSON.stringify({ error: "A Silvia não recebeu uma resposta em texto. Tente novamente." }), { status: 502, headers: corsHeaders });
 
   const { error: saveError } = await admin.from("messages").insert({
@@ -111,5 +121,5 @@ Deno.serve(async (req: Request) => {
   });
   if (saveError) return new Response(JSON.stringify({ error: "A resposta foi gerada, mas não pôde ser salva no histórico." }), { status: 500, headers: corsHeaders });
   await admin.from("conversations").update({ updated_at: new Date().toISOString() }).eq("id", conversationId).eq("user_id", userId);
-  return new Response(JSON.stringify({ reply, memory_suggestion: memorySuggestion, memory_category: memoryCategory, model }), { status: 200, headers: corsHeaders });
+  return new Response(JSON.stringify({ reply, memory_suggestion: memorySuggestion, memory_category: memoryCategory, calendar_suggestion: calendarSuggestion, model }), { status: 200, headers: corsHeaders });
 });
