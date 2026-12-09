@@ -5,7 +5,7 @@ import type { Session } from '@supabase/supabase-js'
 import { isSupabaseConfigured, supabase } from './lib/supabase'
 import './styles.css'
 
-type Message = { role: 'assistant' | 'user'; text: string }
+type Message = { role: 'assistant' | 'user'; text: string; id?: string }
 type SpeechRecognitionLike = {
   lang: string; interimResults: boolean; onresult: ((event: { results: { [index: number]: { [index: number]: { transcript: string } } } }) => void) | null
   onend: (() => void) | null; onerror: (() => void) | null; start: () => void; stop: () => void
@@ -24,6 +24,10 @@ export default function App() {
   const [authBusy, setAuthBusy] = useState(false)
   const [authMessage, setAuthMessage] = useState('')
   const [messages, setMessages] = useState(initial)
+  const [conversationId, setConversationId] = useState<string | null>(null)
+  const [chatLoading, setChatLoading] = useState(false)
+  const [chatSaving, setChatSaving] = useState(false)
+  const [chatError, setChatError] = useState('')
   const [draft, setDraft] = useState('')
   const [listening, setListening] = useState(false)
   const [speaking, setSpeaking] = useState(false)
@@ -44,6 +48,32 @@ export default function App() {
     })
     return () => listener.subscription.unsubscribe()
   }, [])
+
+  useEffect(() => {
+    if (!supabase || !session?.user.id) return
+    let cancelled = false
+    async function loadLatestConversation() {
+      setChatLoading(true); setChatError('')
+      const { data: conversation, error: conversationError } = await supabase!
+        .from('conversations').select('id').eq('user_id', session!.user.id)
+        .order('updated_at', { ascending: false }).limit(1).maybeSingle()
+      if (cancelled) return
+      if (conversationError) { setChatError('Não foi possível carregar suas conversas salvas.'); setChatLoading(false); return }
+      if (!conversation) { setConversationId(null); setMessages(initial); setChatLoading(false); return }
+      const { data: saved, error: messagesError } = await supabase!
+        .from('messages').select('id, role, content').eq('conversation_id', conversation.id)
+        .eq('user_id', session!.user.id).order('created_at', { ascending: true })
+      if (cancelled) return
+      if (messagesError) setChatError('Não foi possível carregar as mensagens desta conversa.')
+      else {
+        setConversationId(conversation.id)
+        setMessages(saved?.length ? saved.map(item => ({ id: item.id, role: item.role as 'assistant' | 'user', text: item.content })) : initial)
+      }
+      setChatLoading(false)
+    }
+    void loadLatestConversation()
+    return () => { cancelled = true }
+  }, [session?.user.id])
 
   useEffect(() => { bottom.current?.scrollIntoView({ behavior: 'smooth' }) }, [messages])
 
@@ -78,7 +108,7 @@ export default function App() {
     if (!supabase) return
     const { error } = await supabase.auth.signOut()
     if (error) setAuthMessage('Não foi possível sair da conta. Tente novamente.')
-    else { setMessages(initial); setDraft('') }
+    else { setMessages(initial); setConversationId(null); setDraft(''); setChatError('') }
   }
 
   function speak(text: string) {
@@ -90,11 +120,36 @@ export default function App() {
     window.speechSynthesis.speak(utterance)
   }
 
-  function send(text = draft) {
+  async function send(text = draft) {
     const value = text.trim()
-    if (!value) return
-    setMessages(prev => [...prev, { role: 'user', text: value }, { role: 'assistant', text: 'Recebi sua mensagem. Minha conexão com a inteligência artificial ainda está sendo preparada; por enquanto, não vou inventar respostas nem executar ações que ainda não estão conectadas.' }])
-    setDraft('')
+    if (!value || chatSaving || chatLoading) return
+    const reply = 'Recebi sua mensagem. Minha conexão com a inteligência artificial ainda está sendo preparada; por enquanto, não vou inventar respostas nem executar ações que ainda não estão conectadas.'
+    const userMessage: Message = { role: 'user', text: value }
+    const assistantMessage: Message = { role: 'assistant', text: reply }
+    setMessages(prev => [...prev, userMessage, assistantMessage])
+    setDraft(''); setChatError('')
+    if (!supabase || !session?.user.id) return
+    setChatSaving(true)
+    try {
+      let activeConversationId = conversationId
+      if (!activeConversationId) {
+        const { data: created, error: createError } = await supabase.from('conversations')
+          .insert({ user_id: session.user.id, title: value.slice(0, 70) || 'Nova conversa' })
+          .select('id').single()
+        if (createError) throw createError
+        activeConversationId = created.id
+        setConversationId(activeConversationId)
+      }
+      const { error: insertError } = await supabase.from('messages').insert([
+        { conversation_id: activeConversationId, user_id: session.user.id, role: 'user', content: value },
+        { conversation_id: activeConversationId, user_id: session.user.id, role: 'assistant', content: reply },
+      ])
+      if (insertError) throw insertError
+      await supabase.from('conversations').update({ updated_at: new Date().toISOString() })
+        .eq('id', activeConversationId).eq('user_id', session.user.id)
+    } catch (error) {
+      setChatError('A mensagem apareceu nesta tela, mas não foi salva no banco. Verifique a conexão e tente novamente. ' + (error instanceof Error ? error.message : ''))
+    } finally { setChatSaving(false) }
   }
 
   function toggleMic() {
@@ -130,7 +185,7 @@ export default function App() {
   return <div className="app-shell">
     <aside className={`sidebar ${menuOpen ? 'open' : ''}`}>
       <div className="brand"><div className="brand-mark"><AudioLines size={21}/></div><div><strong>SILVIA<span> AI</span></strong><small>SUA ASSISTENTE PESSOAL</small></div><button className="mobile-close" onClick={() => setMenuOpen(false)}><X size={18}/></button></div>
-      <button className="new-chat" onClick={() => { setMessages(initial); setMenuOpen(false) }}><Plus size={17}/> Nova conversa</button>
+      <button className="new-chat" onClick={() => { setMessages(initial); setConversationId(null); setChatError(''); setMenuOpen(false) }}><Plus size={17}/> Nova conversa</button>
       <div className="nav-label">ESPAÇO PESSOAL</div>
       <button className="nav-item active"><Sparkles size={18}/> Conversar</button>
       <button className="nav-item"><CalendarDays size={18}/> Agenda <span className="soon">EM BREVE</span></button>
@@ -144,6 +199,9 @@ export default function App() {
       <section className="workspace">
         <div className="welcome"><div className="orb"><div className="orb-core"><AudioLines size={34}/></div><i/><i/><i/></div><div className="eyebrow"><Sparkles size={13}/> SUA COMPANHEIRA INTELIGENTE</div><h1>Olá<span>.</span></h1><p>Estou aqui. O que você precisa hoje?</p></div>
         <div className="chat-area">
+          {chatLoading && <div className="chat-notice">Carregando suas conversas salvas...</div>}
+          {chatError && <div className="chat-error">{chatError}</div>}
+          {chatSaving && <div className="chat-notice">Salvando sua conversa...</div>}
           <div className="messages">{messages.map((m, i) => <div className={`message-row ${m.role}`} key={i}>{m.role === 'assistant' && <div className="mini-avatar"><AudioLines size={15}/></div>}<div className="bubble">{m.text}{m.role === 'assistant' && <button className="speak-button" title="Ouvir resposta" onClick={() => speak(m.text)}><Volume2 size={14}/></button>}</div></div>)}<div ref={bottom}/></div>
           <div className="composer"><textarea value={draft} onChange={e => setDraft(e.target.value)} onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send() } }} placeholder="Escreva para a Silvia..." rows={1}/><div className="composer-actions"><span className="hint"><Command size={12}/> Enter para enviar</span><div className="action-buttons"><button className={`mic-button ${listening ? 'recording' : ''}`} onClick={toggleMic} title={listening ? 'Parar gravação' : 'Falar'}>{listening ? <MicOff size={17}/> : <Mic size={17}/>}</button><button className="send-button" onClick={() => send()} disabled={!draft.trim()}><Send size={16}/></button></div></div></div>
           <div className="disclaimer">A Silvia está em fase inicial. Voz e conversa funcionam neste dispositivo; integrações serão ativadas após configuração.</div>
