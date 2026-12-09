@@ -68,9 +68,9 @@ Deno.serve(async (req: Request) => {
       memories.map((item, index) => `[${index + 1}] ${String(item.category || "geral").slice(0, 40)}: ${String(item.content || "").slice(0, 500)}`).join("\n").slice(0, 6000)
     : "";
   const calendarContext = !eventsError && upcomingEvents?.length
-    ? "\\n\\nCompromissos futuros na agenda privada do usuário (use para responder perguntas sobre horários; não altere nem marque nada sem pedido e confirmação):\\n" +
-      upcomingEvents.map((event, index) => "[" + (index + 1) + "] " + event.title + " | " + event.starts_at + " | " + (event.location || "sem local") + " | " + (event.details || "")).join("\\n").slice(0, 7000)
-    : "\\n\\nA agenda futura não contém compromissos registrados no momento.";
+    ? "\n\nCompromissos futuros na agenda privada do usuário (use para responder perguntas sobre horários; não altere nem marque nada sem pedido e confirmação):\n" +
+      upcomingEvents.map((event, index) => "[" + (index + 1) + "] " + event.title + " | " + event.starts_at + " | " + (event.location || "sem local") + " | " + (event.details || "")).join("\n").slice(0, 7000)
+    : "\n\nA agenda futura não contém compromissos registrados no momento.";
   const input = (history || []).reverse().map(item => ({
     role: item.role,
     content: item.content
