@@ -8,6 +8,7 @@ import './styles.css'
 type Message = { role: 'assistant' | 'user'; text: string; id?: string }
 type Conversation = { id: string; title: string; updated_at: string }
 type Reminder = { id: string; title: string; details: string | null; due_at: string | null; is_done: boolean }
+type MemoryItem = { id: string; category: string; content: string; is_active: boolean; created_at: string }
 type SpeechRecognitionLike = {
   lang: string; interimResults: boolean; onresult: ((event: { results: { [index: number]: { [index: number]: { transcript: string } } } }) => void) | null
   onend: (() => void) | null; onerror: (() => void) | null; start: () => void; stop: () => void
@@ -28,8 +29,15 @@ export default function App() {
   const [messages, setMessages] = useState(initial)
   const [conversationId, setConversationId] = useState<string | null>(null)
   const [conversations, setConversations] = useState<Conversation[]>([])
-  const [activeView, setActiveView] = useState<'chat' | 'reminders'>('chat')
+  const [activeView, setActiveView] = useState<'chat' | 'reminders' | 'memory'>('chat')
   const [reminders, setReminders] = useState<Reminder[]>([])
+  const [memories, setMemories] = useState<MemoryItem[]>([])
+  const [memoriesLoading, setMemoriesLoading] = useState(false)
+  const [memorySaving, setMemorySaving] = useState(false)
+  const [memoryError, setMemoryError] = useState('')
+  const [memoryContent, setMemoryContent] = useState('')
+  const [memoryCategory, setMemoryCategory] = useState('preferência')
+  const [editingMemoryId, setEditingMemoryId] = useState<string | null>(null)
   const [remindersLoading, setRemindersLoading] = useState(false)
   const [reminderSaving, setReminderSaving] = useState(false)
   const [reminderError, setReminderError] = useState('')
@@ -137,6 +145,52 @@ export default function App() {
   useEffect(() => {
     if (activeView === 'reminders' && session?.user.id) void loadReminders()
   }, [activeView, session?.user.id])
+
+  async function loadMemories() {
+    if (!supabase || !session?.user.id) return
+    setMemoriesLoading(true); setMemoryError('')
+    const { data, error } = await supabase.from('memory_items').select('id, category, content, is_active, created_at')
+      .eq('user_id', session.user.id).order('created_at', { ascending: false }).limit(100)
+    if (error) setMemoryError('Não foi possível carregar suas memórias.')
+    else setMemories(data || [])
+    setMemoriesLoading(false)
+  }
+
+  useEffect(() => {
+    if (activeView === 'memory' && session?.user.id) void loadMemories()
+  }, [activeView, session?.user.id])
+
+  function resetMemoryForm() { setEditingMemoryId(null); setMemoryContent(''); setMemoryCategory('preferência') }
+
+  async function saveMemory(event: FormEvent) {
+    event.preventDefault()
+    if (!supabase || !session?.user.id || !memoryContent.trim() || memorySaving) return
+    setMemorySaving(true); setMemoryError('')
+    const payload = { category: memoryCategory, content: memoryContent.trim(), is_active: true, source: 'manual', updated_at: new Date().toISOString() }
+    const result = editingMemoryId
+      ? await supabase.from('memory_items').update(payload).eq('id', editingMemoryId).eq('user_id', session.user.id)
+      : await supabase.from('memory_items').insert({ ...payload, user_id: session.user.id })
+    if (result.error) setMemoryError('Não foi possível salvar esta memória.')
+    else { resetMemoryForm(); await loadMemories() }
+    setMemorySaving(false)
+  }
+
+  function editMemory(item: MemoryItem) { setEditingMemoryId(item.id); setMemoryContent(item.content); setMemoryCategory(item.category) }
+
+  async function toggleMemory(item: MemoryItem) {
+    if (!supabase || !session?.user.id) return
+    const { error } = await supabase.from('memory_items').update({ is_active: !item.is_active, updated_at: new Date().toISOString() }).eq('id', item.id).eq('user_id', session.user.id)
+    if (error) setMemoryError('Não foi possível atualizar esta memória.')
+    else setMemories(prev => prev.map(row => row.id === item.id ? { ...row, is_active: !row.is_active } : row))
+  }
+
+  async function removeMemory(item: MemoryItem) {
+    if (!supabase || !session?.user.id) return
+    if (!window.confirm('Apagar definitivamente esta memória?')) return
+    const { error } = await supabase.from('memory_items').delete().eq('id', item.id).eq('user_id', session.user.id)
+    if (error) setMemoryError('Não foi possível apagar esta memória.')
+    else { setMemories(prev => prev.filter(row => row.id !== item.id)); if (editingMemoryId === item.id) resetMemoryForm() }
+  }
 
   function resetReminderForm() {
     setEditingReminderId(null); setReminderTitle(''); setReminderDetails(''); setReminderDueAt('')
@@ -324,14 +378,28 @@ export default function App() {
       <button className={"nav-item " + (activeView === "chat" ? "active" : "")} onClick={() => { setActiveView("chat"); setMenuOpen(false) }}><Sparkles size={18}/> Conversar</button>
       <button className="nav-item"><CalendarDays size={18}/> Agenda <span className="soon">EM BREVE</span></button>
       <button className={"nav-item " + (activeView === "reminders" ? "active" : "")} onClick={() => { setActiveView("reminders"); setMenuOpen(false) }}><Check size={18}/> Lembretes</button>
-      <button className="nav-item"><Heart size={18}/> Minha memória <span className="soon">EM BREVE</span></button>
+      <button className={"nav-item " + (activeView === "memory" ? "active" : "")} onClick={() => { setActiveView("memory"); setMenuOpen(false) }}><Heart size={18}/> Minha memória</button>
       <div className="sidebar-bottom"><div className="privacy"><div className="privacy-dot"/><div><b>Seu espaço, suas regras</b><small>Privacidade em primeiro lugar</small></div></div><button className="nav-item"><Settings2 size={18}/> Configurações</button><button className="nav-item" onClick={signOut}><LogOut size={17}/> Sair da conta</button><div className="version">SILVIA AI · VERSÃO 0.2.0</div></div>
     </aside>
     {menuOpen && <button className="scrim" aria-label="Fechar menu" onClick={() => setMenuOpen(false)}/>}
     <main className="main-panel">
       <header className="topbar"><button className="mobile-menu" onClick={() => setMenuOpen(true)}><Menu size={20}/></button><div className="status"><span className="status-dot"/> Acesso privado ativo</div><div className="top-actions"><span className="secure"><span/> {session.user.email}</span><button className="avatar">{(session.user.email?.[0] || 'S').toUpperCase()}</button></div></header>
       <section className="workspace">
-        {activeView === 'reminders' ? <div className="reminders-page">
+        {activeView === 'memory' ? <div className="reminders-page memory-page">
+          <div className="reminders-heading"><div className="eyebrow"><Heart size={13}/> MEMÓRIA PESSOAL</div><h1>O que a Silvia lembra<span>.</span></h1><p>Você controla o que fica salvo. Memórias desativadas não entram no contexto das respostas.</p></div>
+          <form className="reminder-form" onSubmit={saveMemory}>
+            <div className="reminder-form-title"><span>{editingMemoryId ? 'EDITAR MEMÓRIA' : 'ENSINAR ALGO À SILVIA'}</span><Heart size={16}/></div>
+            <label>Categoria<select value={memoryCategory} onChange={e => setMemoryCategory(e.target.value)}><option value="preferência">Preferência</option><option value="pessoal">Informação pessoal</option><option value="rotina">Rotina</option><option value="trabalho">Trabalho</option><option value="objetivo">Objetivo</option><option value="outro">Outro</option></select></label>
+            <label>O que você quer que eu lembre?<textarea value={memoryContent} onChange={e => setMemoryContent(e.target.value)} placeholder="Ex.: Prefiro receber respostas objetivas e em português." rows={3} maxLength={1000} required/></label>
+            <div className="reminder-form-actions">{editingMemoryId && <button type="button" className="reminder-cancel" onClick={resetMemoryForm}>Cancelar</button>}<button className="reminder-save" type="submit" disabled={memorySaving || !memoryContent.trim()}>{memorySaving ? 'Salvando...' : editingMemoryId ? 'Salvar alterações' : 'Salvar memória'}</button></div>
+          </form>
+          {memoryError && <div className="chat-error">{memoryError}</div>}
+          <div className="reminders-list-heading"><strong>Memórias salvas</strong><span>{memories.filter(item => item.is_active).length} ativas</span></div>
+          {memoriesLoading ? <div className="chat-notice">Carregando memórias...</div> : memories.length === 0 ? <div className="reminders-empty"><Heart size={27}/><strong>Ainda não tenho memórias suas</strong><span>Adicione uma informação acima para começar.</span></div> : <div className="reminder-list">{memories.map(item => <article className={'reminder-card memory-card ' + (!item.is_active ? 'done' : '')} key={item.id}>
+            <div className="reminder-info"><span className="memory-category">{item.category} · {item.is_active ? 'Ativa' : 'Pausada'}</span><strong>{item.content}</strong></div>
+            <div className="reminder-actions"><button onClick={() => toggleMemory(item)} title={item.is_active ? 'Pausar memória' : 'Ativar memória'}>{item.is_active ? <Bell size={14}/> : <Check size={14}/>}</button><button onClick={() => editMemory(item)} title="Editar"><Pencil size={14}/></button><button onClick={() => removeMemory(item)} title="Apagar"><Trash2 size={14}/></button></div>
+          </article>)}</div>}
+        </div> : activeView === 'reminders' ? <div className="reminders-page">
           <div className="reminders-heading"><div className="eyebrow"><Bell size={13}/> ORGANIZAÇÃO PESSOAL</div><h1>Meus lembretes<span>.</span></h1><p>Guarde compromissos e tarefas importantes em um só lugar.</p><button className="push-enable" onClick={enablePushNotifications} disabled={pushBusy}>{pushBusy ? "Ativando..." : "Ativar notificações neste dispositivo"}</button>{pushStatus && <div className="push-status">{pushStatus}</div>}</div>
           <form className="reminder-form" onSubmit={saveReminder}>
             <div className="reminder-form-title"><span>{editingReminderId ? 'EDITAR LEMBRETE' : 'NOVO LEMBRETE'}</span><Bell size={16}/></div>
