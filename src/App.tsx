@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
-import { AudioLines, CalendarDays, Check, ChevronRight, Command, Heart, Menu, Mic, MicOff, Plus, Send, Settings2, Sparkles, Sun, Volume2, X, LogOut } from 'lucide-react'
+import { AudioLines, CalendarDays, Check, ChevronRight, Command, Heart, Menu, Mic, MicOff, Plus, Send, Settings2, Sparkles, Sun, Volume2, X, LogOut, Trash2, MessageSquare } from 'lucide-react'
 import type { Session } from '@supabase/supabase-js'
 import { isSupabaseConfigured, supabase } from './lib/supabase'
 import './styles.css'
 
 type Message = { role: 'assistant' | 'user'; text: string; id?: string }
+type Conversation = { id: string; title: string; updated_at: string }
 type SpeechRecognitionLike = {
   lang: string; interimResults: boolean; onresult: ((event: { results: { [index: number]: { [index: number]: { transcript: string } } } }) => void) | null
   onend: (() => void) | null; onerror: (() => void) | null; start: () => void; stop: () => void
@@ -25,6 +26,7 @@ export default function App() {
   const [authMessage, setAuthMessage] = useState('')
   const [messages, setMessages] = useState(initial)
   const [conversationId, setConversationId] = useState<string | null>(null)
+  const [conversations, setConversations] = useState<Conversation[]>([])
   const [chatLoading, setChatLoading] = useState(false)
   const [chatSaving, setChatSaving] = useState(false)
   const [chatError, setChatError] = useState('')
@@ -52,28 +54,46 @@ export default function App() {
   useEffect(() => {
     if (!supabase || !session?.user.id) return
     let cancelled = false
-    async function loadLatestConversation() {
+    async function loadConversationHistory() {
       setChatLoading(true); setChatError('')
-      const { data: conversation, error: conversationError } = await supabase!
-        .from('conversations').select('id').eq('user_id', session!.user.id)
-        .order('updated_at', { ascending: false }).limit(1).maybeSingle()
+      const { data: history, error: historyError } = await supabase!
+        .from('conversations').select('id, title, updated_at').eq('user_id', session!.user.id)
+        .order('updated_at', { ascending: false }).limit(50)
       if (cancelled) return
-      if (conversationError) { setChatError('Não foi possível carregar suas conversas salvas.'); setChatLoading(false); return }
-      if (!conversation) { setConversationId(null); setMessages(initial); setChatLoading(false); return }
+      if (historyError) { setChatError('Não foi possível carregar seu histórico.'); setChatLoading(false); return }
+      setConversations(history || [])
+      const latest = history?.[0]
+      if (!latest) { setConversationId(null); setMessages(initial); setChatLoading(false); return }
       const { data: saved, error: messagesError } = await supabase!
-        .from('messages').select('id, role, content').eq('conversation_id', conversation.id)
+        .from('messages').select('id, role, content').eq('conversation_id', latest.id)
         .eq('user_id', session!.user.id).order('created_at', { ascending: true })
       if (cancelled) return
       if (messagesError) setChatError('Não foi possível carregar as mensagens desta conversa.')
-      else {
-        setConversationId(conversation.id)
-        setMessages(saved?.length ? saved.map(item => ({ id: item.id, role: item.role as 'assistant' | 'user', text: item.content })) : initial)
-      }
+      else { setConversationId(latest.id); setMessages(saved?.length ? saved.map(item => ({ id: item.id, role: item.role as 'assistant' | 'user', text: item.content })) : initial) }
       setChatLoading(false)
     }
-    void loadLatestConversation()
+    void loadConversationHistory()
     return () => { cancelled = true }
   }, [session?.user.id])
+
+  async function openConversation(id: string) {
+    if (!supabase || !session?.user.id || chatSaving) return
+    setChatLoading(true); setChatError('')
+    const { data, error } = await supabase.from('messages').select('id, role, content').eq('conversation_id', id).eq('user_id', session.user.id).order('created_at', { ascending: true })
+    if (error) setChatError('Não foi possível abrir esta conversa.')
+    else { setConversationId(id); setMessages(data?.length ? data.map(item => ({ id: item.id, role: item.role as 'assistant' | 'user', text: item.content })) : initial); setMenuOpen(false) }
+    setChatLoading(false)
+  }
+
+  async function deleteConversation(id: string) {
+    if (!supabase || !session?.user.id) return
+    if (!window.confirm('Excluir esta conversa e todas as mensagens dela? Essa ação não pode ser desfeita.')) return
+    const { error } = await supabase.from('conversations').delete().eq('id', id).eq('user_id', session.user.id)
+    if (error) { setChatError('Não foi possível excluir a conversa.'); return }
+    setConversations(prev => prev.filter(item => item.id !== id))
+    if (conversationId === id) { setConversationId(null); setMessages(initial) }
+    setChatError('')
+  }
 
   useEffect(() => { bottom.current?.scrollIntoView({ behavior: 'smooth' }) }, [messages])
 
@@ -145,8 +165,9 @@ export default function App() {
         { conversation_id: activeConversationId, user_id: session.user.id, role: 'assistant', content: reply },
       ])
       if (insertError) throw insertError
-      await supabase.from('conversations').update({ updated_at: new Date().toISOString() })
-        .eq('id', activeConversationId).eq('user_id', session.user.id)
+      const updatedAt = new Date().toISOString()
+      await supabase.from('conversations').update({ updated_at: updatedAt }).eq('id', activeConversationId).eq('user_id', session.user.id)
+      setConversations(prev => { const existing = prev.find(item => item.id === activeConversationId); const item = { id: activeConversationId!, title: existing?.title || value.slice(0, 70), updated_at: updatedAt }; return [item, ...prev.filter(row => row.id !== activeConversationId)].slice(0, 50) })
     } catch (error) {
       setChatError('A mensagem apareceu nesta tela, mas não foi salva no banco. Verifique a conexão e tente novamente. ' + (error instanceof Error ? error.message : ''))
     } finally { setChatSaving(false) }
@@ -187,6 +208,13 @@ export default function App() {
       <div className="brand"><div className="brand-mark"><AudioLines size={21}/></div><div><strong>SILVIA<span> AI</span></strong><small>SUA ASSISTENTE PESSOAL</small></div><button className="mobile-close" onClick={() => setMenuOpen(false)}><X size={18}/></button></div>
       <button className="new-chat" onClick={() => { setMessages(initial); setConversationId(null); setChatError(''); setMenuOpen(false) }}><Plus size={17}/> Nova conversa</button>
       <div className="nav-label">ESPAÇO PESSOAL</div>
+      <div className="history-heading"><span>CONVERSAS RECENTES</span><span>{conversations.length}</span></div>
+      <div className="conversation-list">
+        {conversations.length === 0 ? <div className="history-empty">Suas conversas aparecerão aqui.</div> : conversations.map(item => <div className={"conversation-item " + (conversationId === item.id ? "selected" : "")} key={item.id}>
+          <button className="conversation-open" onClick={() => openConversation(item.id)} title={item.title}><MessageSquare size={14}/><span>{item.title}</span></button>
+          <button className="conversation-delete" onClick={() => deleteConversation(item.id)} title="Excluir conversa" aria-label={"Excluir " + item.title}><Trash2 size={14}/></button>
+        </div>)}
+      </div>
       <button className="nav-item active"><Sparkles size={18}/> Conversar</button>
       <button className="nav-item"><CalendarDays size={18}/> Agenda <span className="soon">EM BREVE</span></button>
       <button className="nav-item"><Check size={18}/> Lembretes <span className="soon">EM BREVE</span></button>
