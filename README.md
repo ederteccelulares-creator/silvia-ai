@@ -24,3 +24,6 @@ npm run build
 - Não versionar arquivos `.env`.
 - Toda informação pessoal deverá ser protegida por autenticação e RLS no Supabase.
 - A frase de ativação em segundo plano não é garantida por navegadores/PWA; esta primeira versão usa ativação manual de voz.
+### Segredos da função de chat
+
+No painel Supabase, abra **Edge Functions → Secrets** e adicione `OPENAI_API_KEY`. Opcionalmente adicione `OPENAI_MODEL` para escolher outro modelo compatível. Não adicione a chave em `.env.example`, no frontend ou em arquivos versionados.
