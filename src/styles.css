@@ -292,25 +292,27 @@ footer{border-top:1px solid var(--silvia-line);color:#827a92}
 
 /* Ajuste responsivo do retrato da Silvia: não cobrir título nem chat */
 .silvia-stage{
-  height:260px!important;
-  min-height:0!important;
-  width:min(100%,440px)!important;
+  height:clamp(300px,40vh,390px)!important;
+  min-height:280px!important;
+  width:min(100%,560px)!important;
   margin:0 auto 12px!important;
   overflow:visible!important;
 }
 .silvia-character{
   display:block!important;
-  height:250px!important;
+  height:100%!important;
   width:auto!important;
-  max-width:min(78vw,230px)!important;
-  max-height:250px!important;
+  max-width:min(88vw,330px)!important;
+  max-height:390px!important;
   object-fit:contain!important;
+  object-position:center bottom!important;
+  image-rendering:auto!important;
   animation:silvia-float 4.2s ease-in-out infinite!important;
 }
 .silvia-welcome h1{position:relative;z-index:4;margin-top:8px!important}
 .silvia-welcome .eyebrow,.silvia-welcome p,.silvia-live{position:relative;z-index:4}
 @media(max-width:760px){
-  .silvia-stage{height:245px!important;width:100%!important;margin:0 auto 10px!important}
-  .silvia-character{height:235px!important;max-height:235px!important;max-width:min(78vw,215px)!important}
+  .silvia-stage{height:clamp(270px,35vh,330px)!important;min-height:250px!important;width:100%!important;margin:0 auto 10px!important}
+  .silvia-character{height:100%!important;max-height:330px!important;max-width:min(88vw,285px)!important}
   .silvia-welcome{padding-bottom:16px!important}
 }
