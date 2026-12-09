@@ -1,48 +1,68 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 480" fill="none">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 560" fill="none">
 <defs>
- <linearGradient id="hair" x1="88" y1="40" x2="330" y2="420" gradientUnits="userSpaceOnUse"><stop stop-color="#D8B7FF"/><stop offset=".38" stop-color="#8654C8"/><stop offset="1" stop-color="#34205F"/></linearGradient>
- <linearGradient id="skin" x1="150" y1="120" x2="260" y2="330" gradientUnits="userSpaceOnUse"><stop stop-color="#FFE4D8"/><stop offset="1" stop-color="#D99B91"/></linearGradient>
- <linearGradient id="coat" x1="120" y1="320" x2="300" y2="470" gradientUnits="userSpaceOnUse"><stop stop-color="#B8A2FF"/><stop offset=".55" stop-color="#6847B8"/><stop offset="1" stop-color="#30205F"/></linearGradient>
- <linearGradient id="lens" x1="130" y1="180" x2="290" y2="245" gradientUnits="userSpaceOnUse"><stop stop-color="#9EEBFF" stop-opacity=".28"/><stop offset="1" stop-color="#E8C6FF" stop-opacity=".1"/></linearGradient>
- <radialGradient id="glow"><stop stop-color="#C99AFF" stop-opacity=".45"/><stop offset="1" stop-color="#8D4EFF" stop-opacity="0"/></radialGradient>
- <filter id="shadow" x="30" y="20" width="360" height="460" filterUnits="userSpaceOnUse"><feGaussianBlur stdDeviation="12"/></filter>
+ <linearGradient id="hair" x1="90" y1="24" x2="388" y2="510" gradientUnits="userSpaceOnUse"><stop stop-color="#F0DFFF"/><stop offset=".2" stop-color="#BD8CFF"/><stop offset=".52" stop-color="#8150D1"/><stop offset="1" stop-color="#29194F"/></linearGradient>
+ <linearGradient id="hairShade" x1="115" y1="150" x2="370" y2="470" gradientUnits="userSpaceOnUse"><stop stop-color="#D5B5FF"/><stop offset=".45" stop-color="#8051C9"/><stop offset="1" stop-color="#38205F"/></linearGradient>
+ <radialGradient id="face" cx="0" cy="0" r="1" gradientTransform="matrix(110 160 -132 91 190 154)" gradientUnits="userSpaceOnUse"><stop stop-color="#FFF0E7"/><stop offset=".58" stop-color="#F4CDBF"/><stop offset="1" stop-color="#D99691"/></radialGradient>
+ <linearGradient id="neck" x1="208" y1="330" x2="275" y2="432" gradientUnits="userSpaceOnUse"><stop stop-color="#F6CFC1"/><stop offset="1" stop-color="#C98280"/></linearGradient>
+ <linearGradient id="jacket" x1="90" y1="370" x2="410" y2="550" gradientUnits="userSpaceOnUse"><stop stop-color="#D6C3FF"/><stop offset=".28" stop-color="#9C75EA"/><stop offset=".65" stop-color="#6842B4"/><stop offset="1" stop-color="#281847"/></linearGradient>
+ <linearGradient id="shirt" x1="240" y1="385" x2="240" y2="550" gradientUnits="userSpaceOnUse"><stop stop-color="#30214F"/><stop offset="1" stop-color="#100D25"/></linearGradient>
+ <linearGradient id="glasses" x1="130" y1="208" x2="350" y2="285" gradientUnits="userSpaceOnUse"><stop stop-color="#49336D"/><stop offset=".5" stop-color="#171329"/><stop offset="1" stop-color="#554077"/></linearGradient>
+ <linearGradient id="lens" x1="140" y1="220" x2="330" y2="280" gradientUnits="userSpaceOnUse"><stop stop-color="#B8EFFF" stop-opacity=".38"/><stop offset=".55" stop-color="#F4DFFF" stop-opacity=".12"/><stop offset="1" stop-color="#B7A0FF" stop-opacity=".28/></linearGradient>
+ <radialGradient id="halo"><stop stop-color="#BD8AFF" stop-opacity=".46"/><stop offset="1" stop-color="#8B4DFF" stop-opacity="0"/></radialGradient>
+ <filter id="soft" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="18"/></filter>
+ <filter id="drop" x="-30%" y="-30%" width="160%" height="170%"><feGaussianBlur in="SourceAlpha" stdDeviation="8"/><feOffset dy="9"/><feComponentTransfer><feFuncA type="linear" slope=".3"/></feComponentTransfer><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter>
 </defs>
-<ellipse cx="210" cy="438" rx="142" ry="27" fill="#A76CFF" opacity=".23" filter="url(#shadow)"/>
-<circle cx="210" cy="220" r="190" fill="url(#glow)"/>
-<!-- long hair behind -->
-<path d="M100 183C81 92 126 35 209 31c89-4 137 58 126 153l-4 169c-1 35-24 65-53 65H139c-28 0-50-25-49-54l10-181Z" fill="url(#hair)" stroke="#D8B7FF" stroke-opacity=".55" stroke-width="3"/>
-<path d="M117 139c-17 71-7 191-2 244M300 111c26 81 13 201 5 266" stroke="#E5CEFF" stroke-opacity=".35" stroke-width="8" stroke-linecap="round"/>
-<!-- shoulders and futuristic jacket -->
-<path d="M78 433c8-68 45-105 105-116h54c63 11 99 48 107 116l3 28H74l4-28Z" fill="url(#coat)" stroke="#C9B3FF" stroke-opacity=".65" stroke-width="3"/>
-<path d="m162 318 48 55 49-55 23 143H138l24-143Z" fill="#211A45" stroke="#A98BFF" stroke-width="2"/>
-<path d="m210 375 17 29-17 39-17-39 17-29Z" fill="#9CEBFF" opacity=".9"/>
-<path d="M92 399h42m152 0h42" stroke="#9DEBFF" stroke-width="3" stroke-linecap="round" opacity=".8"/>
+<ellipse cx="240" cy="520" rx="150" ry="24" fill="#A56BFF" opacity=".32" filter="url(#soft)"/>
+<circle cx="240" cy="265" r="220" fill="url(#halo)"/>
+<g class="avatar-bob">
+<!-- Hair silhouette -->
+<path d="M103 242C73 122 116 38 224 24c104-14 180 59 159 199l-8 220c-2 42-30 73-68 73H163c-38 0-66-31-66-69l6-205Z" fill="url(#hair)" stroke="#E6D3FF" stroke-width="3"/>
+<path d="M111 220c-13 103-8 197-4 236 3 28 18 45 42 51-16-75-12-197-2-281m217-29c18 95 13 216 4 279-4 28-18 42-42 48 17-83 13-211 4-292" fill="url(#hairShade)" opacity=".78"/>
+<path d="M139 101c-23 92-15 229-7 324m45-373c-17 84-12 171-5 238m145-221c32 99 27 243 14 348" stroke="#F2E7FF" stroke-width="10" stroke-linecap="round" opacity=".35"/>
+<!-- shoulders / torso -->
+<path d="M67 531c8-90 55-139 139-155h68c85 16 131 65 139 155l1 19H66l1-19Z" fill="url(#jacket)" stroke="#D9C8FF" stroke-width="3"/>
+<path d="m168 374 72 71 72-71 36 176H132l36-176Z" fill="url(#shirt)" stroke="#A98AEF" stroke-width="2"/>
+<path d="m240 436 24 39-24 49-24-49 24-39Z" fill="#9DEEFF" stroke="#E3FCFF" stroke-width="3"/>
+<path d="M91 476h65m168 0h65" stroke="#A8F1FF" stroke-width="5" stroke-linecap="round" opacity=".9"/>
 <!-- neck -->
-<path d="M178 276h64v60c-17 21-46 21-64 0v-60Z" fill="url(#skin)"/>
+<path d="M202 323h76v80c-20 24-56 24-76 0v-80Z" fill="url(#neck)"/>
 <!-- face -->
-<path d="M132 143c0-61 33-93 79-93 52 0 81 37 78 98l-7 75c-5 48-35 82-72 82s-68-34-73-82l-5-80Z" fill="url(#skin)" stroke="#FFD6CB" stroke-width="2"/>
-<!-- bangs -->
-<path d="M119 170c-7-77 25-132 91-132 61 0 94 45 87 117-14-12-26-29-34-52-24 27-70 43-141 41l-3 26Z" fill="url(#hair)"/>
-<path d="M147 89c-8 31-8 57-4 77m34-106c-3 24-1 42 5 57m69-49c13 21 20 43 20 67" stroke="#E6D2FF" stroke-opacity=".55" stroke-width="7" stroke-linecap="round"/>
+<path d="M132 168c0-78 43-119 108-119 66 0 110 48 106 128l-7 90c-5 69-47 112-99 112s-94-43-99-112l-9-99Z" fill="url(#face)" stroke="#FFE3D8" stroke-width="3" filter="url(#drop)"/>
+<!-- cheek glow -->
+<ellipse cx="157" cy="294" rx="27" ry="13" fill="#F28E9C" opacity=".17"/><ellipse cx="324" cy="294" rx="27" ry="13" fill="#F28E9C" opacity=".17"/>
+<!-- hair fringe -->
+<path d="M119 202C104 91 156 29 245 34c82 5 125 63 104 163-19-12-39-37-52-70-33 43-95 62-174 58l-4 39Z" fill="url(#hair)"/>
+<path d="M151 93c-12 43-13 79-8 111m47-157c-9 40-8 70 2 101m79-92c19 31 28 66 26 105m31-78c15 35 19 67 16 95" stroke="#F1E6FF" stroke-width="9" stroke-linecap="round" opacity=".5"/>
 <!-- ears -->
-<ellipse cx="126" cy="220" rx="13" ry="22" fill="#E7B3A8"/><ellipse cx="294" cy="220" rx="13" ry="22" fill="#E7B3A8"/>
-<!-- glasses -->
-<g stroke="#30234F" stroke-width="9" stroke-linejoin="round">
- <rect x="125" y="177" width="76" height="58" rx="20" fill="url(#lens)"/>
- <rect x="219" y="177" width="76" height="58" rx="20" fill="url(#lens)"/>
- <path d="M201 196c6-7 13-7 18 0" stroke-linecap="round"/>
- <path d="M125 192 111 186m184 6 14-6" stroke-linecap="round"/>
+<path d="M130 248c-23-14-31 8-22 36 7 20 19 26 29 19m211-55c23-14 31 8 22 36-7 20-19 26-29 19" fill="#E8B3A8" stroke="#D58F8D" stroke-width="3"/>
+<!-- eyebrows -->
+<path d="M151 211c17-13 37-14 54-4m69 0c17-10 37-9 54 4" stroke="#694A65" stroke-width="7" stroke-linecap="round"/>
+<!-- glasses rims -->
+<g stroke="url(#glasses)" stroke-width="12" stroke-linejoin="round">
+ <rect x="119" y="220" width="105" height="77" rx="27" fill="url(#lens)"/>
+ <rect x="256" y="220" width="105" height="77" rx="27" fill="url(#lens)"/>
+ <path d="M224 242c10-10 22-10 32 0M119 237l-16-9m258 9 16-9" stroke-linecap="round"/>
 </g>
-<path d="M143 190h37m55 0h37" stroke="#F2E7FF" stroke-opacity=".7" stroke-width="3" stroke-linecap="round"/>
-<!-- eyes -->
-<ellipse cx="164" cy="207" rx="7" ry="10" fill="#33234F"><animate attributeName="ry" values="10;10;1;10;10" keyTimes="0;0.91;0.94;0.97;1" dur="4.8s" repeatCount="indefinite"/></ellipse><ellipse cx="256" cy="207" rx="7" ry="10" fill="#33234F"><animate attributeName="ry" values="10;10;1;10;10" keyTimes="0;0.91;0.94;0.97;1" dur="4.8s" begin=".08s" repeatCount="indefinite"/></ellipse>
-<circle cx="166" cy="204" r="2.5" fill="white"/><circle cx="258" cy="204" r="2.5" fill="white"/>
-<path d="M148 250c10 10 22 10 32 0m45 0c10 10 22 10 32 0" stroke="#B66C73" stroke-width="3" stroke-linecap="round" opacity=".65"/>
-<path d="M190 267c12 11 27 11 40 0" stroke="#A94767" stroke-width="4" stroke-linecap="round"><animate attributeName="d" values="M190 267c12 11 27 11 40 0;M190 267c12 2 27 2 40 0;M190 267c12 11 27 11 40 0" dur="3.6s" repeatCount="indefinite"/></path>
-<path d="M190 268c11 6 27 6 39 0" stroke="#FFF0EC" stroke-width="2" stroke-linecap="round"/>
-<!-- tech ear pieces and sparkles -->
-<circle cx="112" cy="232" r="7" fill="#A9F0FF" stroke="#F3E9FF" stroke-width="2"/>
-<circle cx="308" cy="232" r="7" fill="#A9F0FF" stroke="#F3E9FF" stroke-width="2"/>
-<path d="m67 135 5 13 13 5-13 5-5 13-5-13-13-5 13-5 5-13Zm285 42 4 10 10 4-10 4-4 10-4-10-10-4 10-4 4-10Z" fill="#B6F2FF"/>
-<circle cx="85" cy="275" r="4" fill="#F5B6FF"/><circle cx="342" cy="294" r="4" fill="#F5B6FF"/>
+<path d="M137 231h53m84 0h53" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round" opacity=".55"/>
+<!-- eyes animated blink -->
+<g fill="#30234B">
+ <ellipse cx="173" cy="259" rx="10" ry="14"><animate attributeName="ry" values="14;14;1;14;14" keyTimes="0;.88;.91;.94;1" dur="4.5s" repeatCount="indefinite"/></ellipse>
+ <ellipse cx="307" cy="259" rx="10" ry="14"><animate attributeName="ry" values="14;14;1;14;14" keyTimes="0;.88;.91;.94;1" dur="4.5s" begin=".06s" repeatCount="indefinite"/></ellipse>
+</g>
+<g fill="#fff"><circle cx="176" cy="254" r="4"/><circle cx="310" cy="254" r="4"/></g>
+<!-- nose and smile -->
+<path d="M239 268c-4 13-10 28-7 34 3 4 9 5 15 2" stroke="#D18D87" stroke-width="3" stroke-linecap="round" opacity=".6"/>
+<path d="M190 329c17 16 47 17 65 0" stroke="#A94F69" stroke-width="7" stroke-linecap="round"><animate attributeName="d" values="M190 329c17 16 47 17 65 0;M190 329c17 4 47 4 65 0;M190 329c17 16 47 17 65 0" dur="3.2s" repeatCount="indefinite"/></path>
+<path d="M197 331c15 7 35 8 51 0" stroke="#FFF2EF" stroke-width="3" stroke-linecap="round"/>
+<!-- earrings / tech accents -->
+<circle cx="111" cy="300" r="10" fill="#9DEEFF" stroke="#F5E9FF" stroke-width="4"/><circle cx="369" cy="300" r="10" fill="#9DEEFF" stroke="#F5E9FF" stroke-width="4"/>
+<path d="M240 19v-10m-5 5h10" stroke="#E5D5FF" stroke-width="3" stroke-linecap="round"/>
+</g>
+<path d="m54 164 7 17 17 7-17 7-7 17-7-17-17-7 17-7 7-17Zm374 100 5 12 12 5-12 5-5 12-5-12-12-5 12-5 5-12Z" fill="#B7F1FF"/>
+<circle cx="67" cy="345" r="5" fill="#F3B4FF"/><circle cx="410" cy="376" r="5" fill="#F3B4FF"/>
+<style>
+.avatar-bob{transform-origin:240px 280px;animation:bob 4s ease-in-out infinite}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
+@media(prefers-reduced-motion:reduce){.avatar-bob{animation:none}}
+</style>
 </svg>
