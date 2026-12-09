@@ -14,3 +14,10 @@ jobs:
           node-version: 22
       - run: npm install
       - run: npm run build
+      - name: Guardar pacote da aplicação
+        uses: actions/upload-artifact@v4
+        with:
+          name: silvia-ai-web
+          path: dist/
+          if-no-files-found: error
+          retention-days: 7
