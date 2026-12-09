@@ -2,8 +2,6 @@ name: Deploy Silvia IA to Cloudflare Workers
 
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
 
 permissions:
   contents: read
