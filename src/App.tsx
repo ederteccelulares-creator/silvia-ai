@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
-import { AudioLines, CalendarDays, Check, ChevronRight, Command, Heart, Menu, Mic, MicOff, Plus, Send, Settings2, Sparkles, Sun, Volume2, X, LogOut, Trash2, MessageSquare } from 'lucide-react'
+import { AudioLines, CalendarDays, Check, ChevronRight, Command, Heart, Menu, Mic, MicOff, Plus, Send, Settings2, Sparkles, Sun, Volume2, X, LogOut, Trash2, MessageSquare, Pencil, Bell, Clock, CalendarCheck } from 'lucide-react'
 import type { Session } from '@supabase/supabase-js'
 import { isSupabaseConfigured, supabase } from './lib/supabase'
 import './styles.css'
 
 type Message = { role: 'assistant' | 'user'; text: string; id?: string }
 type Conversation = { id: string; title: string; updated_at: string }
+type Reminder = { id: string; title: string; details: string | null; due_at: string | null; is_done: boolean }
 type SpeechRecognitionLike = {
   lang: string; interimResults: boolean; onresult: ((event: { results: { [index: number]: { [index: number]: { transcript: string } } } }) => void) | null
   onend: (() => void) | null; onerror: (() => void) | null; start: () => void; stop: () => void
@@ -27,6 +28,15 @@ export default function App() {
   const [messages, setMessages] = useState(initial)
   const [conversationId, setConversationId] = useState<string | null>(null)
   const [conversations, setConversations] = useState<Conversation[]>([])
+  const [activeView, setActiveView] = useState<'chat' | 'reminders'>('chat')
+  const [reminders, setReminders] = useState<Reminder[]>([])
+  const [remindersLoading, setRemindersLoading] = useState(false)
+  const [reminderSaving, setReminderSaving] = useState(false)
+  const [reminderError, setReminderError] = useState('')
+  const [editingReminderId, setEditingReminderId] = useState<string | null>(null)
+  const [reminderTitle, setReminderTitle] = useState('')
+  const [reminderDetails, setReminderDetails] = useState('')
+  const [reminderDueAt, setReminderDueAt] = useState('')
   const [chatLoading, setChatLoading] = useState(false)
   const [chatSaving, setChatSaving] = useState(false)
   const [chatError, setChatError] = useState('')
@@ -75,6 +85,56 @@ export default function App() {
     void loadConversationHistory()
     return () => { cancelled = true }
   }, [session?.user.id])
+
+  async function loadReminders() {
+    if (!supabase || !session?.user.id) return
+    setRemindersLoading(true); setReminderError('')
+    const { data, error } = await supabase.from('reminders').select('id, title, details, due_at, is_done').eq('user_id', session.user.id).order('is_done', { ascending: true }).order('due_at', { ascending: true })
+    if (error) setReminderError('Não foi possível carregar seus lembretes.')
+    else setReminders(data || [])
+    setRemindersLoading(false)
+  }
+
+  useEffect(() => {
+    if (activeView === 'reminders' && session?.user.id) void loadReminders()
+  }, [activeView, session?.user.id])
+
+  function resetReminderForm() {
+    setEditingReminderId(null); setReminderTitle(''); setReminderDetails(''); setReminderDueAt('')
+  }
+
+  async function saveReminder(event: FormEvent) {
+    event.preventDefault()
+    if (!supabase || !session?.user.id || !reminderTitle.trim() || reminderSaving) return
+    setReminderSaving(true); setReminderError('')
+    const payload = { title: reminderTitle.trim(), details: reminderDetails.trim() || null, due_at: reminderDueAt ? new Date(reminderDueAt).toISOString() : null, updated_at: new Date().toISOString() }
+    const result = editingReminderId
+      ? await supabase.from('reminders').update(payload).eq('id', editingReminderId).eq('user_id', session.user.id)
+      : await supabase.from('reminders').insert({ ...payload, user_id: session.user.id })
+    if (result.error) setReminderError('Não foi possível salvar o lembrete. Confira os dados e tente novamente.')
+    else { resetReminderForm(); await loadReminders() }
+    setReminderSaving(false)
+  }
+
+  function editReminder(item: Reminder) {
+    setEditingReminderId(item.id); setReminderTitle(item.title); setReminderDetails(item.details || '')
+    setReminderDueAt(item.due_at ? new Date(new Date(item.due_at).getTime() - new Date(item.due_at).getTimezoneOffset() * 60000).toISOString().slice(0, 16) : '')
+  }
+
+  async function toggleReminder(item: Reminder) {
+    if (!supabase || !session?.user.id) return
+    const { error } = await supabase.from('reminders').update({ is_done: !item.is_done, updated_at: new Date().toISOString() }).eq('id', item.id).eq('user_id', session.user.id)
+    if (error) setReminderError('Não foi possível atualizar o lembrete.')
+    else setReminders(prev => prev.map(row => row.id === item.id ? { ...row, is_done: !row.is_done } : row))
+  }
+
+  async function removeReminder(item: Reminder) {
+    if (!supabase || !session?.user.id) return
+    if (!window.confirm('Excluir o lembrete "' + item.title + '"?')) return
+    const { error } = await supabase.from('reminders').delete().eq('id', item.id).eq('user_id', session.user.id)
+    if (error) setReminderError('Não foi possível excluir o lembrete.')
+    else { setReminders(prev => prev.filter(row => row.id !== item.id)); if (editingReminderId === item.id) resetReminderForm() }
+  }
 
   async function openConversation(id: string) {
     if (!supabase || !session?.user.id || chatSaving) return
@@ -215,9 +275,9 @@ export default function App() {
           <button className="conversation-delete" onClick={() => deleteConversation(item.id)} title="Excluir conversa" aria-label={"Excluir " + item.title}><Trash2 size={14}/></button>
         </div>)}
       </div>
-      <button className="nav-item active"><Sparkles size={18}/> Conversar</button>
+      <button className={"nav-item " + (activeView === "chat" ? "active" : "")} onClick={() => { setActiveView("chat"); setMenuOpen(false) }}><Sparkles size={18}/> Conversar</button>
       <button className="nav-item"><CalendarDays size={18}/> Agenda <span className="soon">EM BREVE</span></button>
-      <button className="nav-item"><Check size={18}/> Lembretes <span className="soon">EM BREVE</span></button>
+      <button className={"nav-item " + (activeView === "reminders" ? "active" : "")} onClick={() => { setActiveView("reminders"); setMenuOpen(false) }}><Check size={18}/> Lembretes</button>
       <button className="nav-item"><Heart size={18}/> Minha memória <span className="soon">EM BREVE</span></button>
       <div className="sidebar-bottom"><div className="privacy"><div className="privacy-dot"/><div><b>Seu espaço, suas regras</b><small>Privacidade em primeiro lugar</small></div></div><button className="nav-item"><Settings2 size={18}/> Configurações</button><button className="nav-item" onClick={signOut}><LogOut size={17}/> Sair da conta</button><div className="version">SILVIA AI · VERSÃO 0.2.0</div></div>
     </aside>
@@ -225,6 +285,23 @@ export default function App() {
     <main className="main-panel">
       <header className="topbar"><button className="mobile-menu" onClick={() => setMenuOpen(true)}><Menu size={20}/></button><div className="status"><span className="status-dot"/> Acesso privado ativo</div><div className="top-actions"><span className="secure"><span/> {session.user.email}</span><button className="avatar">{(session.user.email?.[0] || 'S').toUpperCase()}</button></div></header>
       <section className="workspace">
+        {activeView === 'reminders' ? <div className="reminders-page">
+          <div className="reminders-heading"><div className="eyebrow"><Bell size={13}/> ORGANIZAÇÃO PESSOAL</div><h1>Meus lembretes<span>.</span></h1><p>Guarde compromissos e tarefas importantes em um só lugar.</p></div>
+          <form className="reminder-form" onSubmit={saveReminder}>
+            <div className="reminder-form-title"><span>{editingReminderId ? 'EDITAR LEMBRETE' : 'NOVO LEMBRETE'}</span><Bell size={16}/></div>
+            <label>O que você precisa lembrar?<input value={reminderTitle} onChange={e => setReminderTitle(e.target.value)} placeholder="Ex.: Buscar encomenda" maxLength={500} required/></label>
+            <label>Detalhes (opcional)<textarea value={reminderDetails} onChange={e => setReminderDetails(e.target.value)} placeholder="Adicione alguma informação..." rows={2}/></label>
+            <label>Data e horário (opcional)<input type="datetime-local" value={reminderDueAt} onChange={e => setReminderDueAt(e.target.value)}/></label>
+            <div className="reminder-form-actions">{editingReminderId && <button type="button" className="reminder-cancel" onClick={resetReminderForm}>Cancelar</button>}<button className="reminder-save" type="submit" disabled={reminderSaving || !reminderTitle.trim()}>{reminderSaving ? 'Salvando...' : editingReminderId ? 'Salvar alterações' : 'Criar lembrete'}</button></div>
+          </form>
+          {reminderError && <div className="chat-error">{reminderError}</div>}
+          <div className="reminders-list-heading"><strong>Seus lembretes</strong><span>{reminders.filter(item => !item.is_done).length} pendentes</span></div>
+          {remindersLoading ? <div className="chat-notice">Carregando lembretes...</div> : reminders.length === 0 ? <div className="reminders-empty"><CalendarCheck size={27}/><strong>Nenhum lembrete por enquanto</strong><span>Crie seu primeiro lembrete acima.</span></div> : <div className="reminder-list">{reminders.map(item => <article className={'reminder-card ' + (item.is_done ? 'done' : '')} key={item.id}>
+            <button className="reminder-check" onClick={() => toggleReminder(item)} title={item.is_done ? 'Marcar como pendente' : 'Concluir lembrete'}><Check size={16}/></button>
+            <div className="reminder-info"><strong>{item.title}</strong>{item.details && <p>{item.details}</p>}{item.due_at && <span><Clock size={12}/>{new Date(item.due_at).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}</span>}</div>
+            <div className="reminder-actions"><button onClick={() => editReminder(item)} title="Editar"><Pencil size={14}/></button><button onClick={() => removeReminder(item)} title="Excluir"><Trash2 size={14}/></button></div>
+          </article>)}</div>}
+        </div> : <>
         <div className="welcome"><div className="orb"><div className="orb-core"><AudioLines size={34}/></div><i/><i/><i/></div><div className="eyebrow"><Sparkles size={13}/> SUA COMPANHEIRA INTELIGENTE</div><h1>Olá<span>.</span></h1><p>Estou aqui. O que você precisa hoje?</p></div>
         <div className="chat-area">
           {chatLoading && <div className="chat-notice">Carregando suas conversas salvas...</div>}
@@ -235,6 +312,7 @@ export default function App() {
           <div className="disclaimer">A Silvia está em fase inicial. Voz e conversa funcionam neste dispositivo; integrações serão ativadas após configuração.</div>
         </div>
         <div className="suggestions"><span>EXPERIMENTE</span>{['Me ajude a organizar meu dia','Crie um lembrete','Quero conversar um pouco'].map(s => <button key={s} onClick={() => send(s)}>{s}<ChevronRight size={13}/></button>)}</div>
+        </>}
       </section>
       <footer><span>Feita para estar ao seu lado.</span><span><Sun size={13}/> Um passo de cada vez</span></footer>
     </main>
