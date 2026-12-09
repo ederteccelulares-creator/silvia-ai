@@ -35,10 +35,10 @@
 </g>
 <path d="M143 190h37m55 0h37" stroke="#F2E7FF" stroke-opacity=".7" stroke-width="3" stroke-linecap="round"/>
 <!-- eyes -->
-<ellipse cx="164" cy="207" rx="7" ry="10" fill="#33234F"/><ellipse cx="256" cy="207" rx="7" ry="10" fill="#33234F"/>
+<ellipse cx="164" cy="207" rx="7" ry="10" fill="#33234F"><animate attributeName="ry" values="10;10;1;10;10" keyTimes="0;0.91;0.94;0.97;1" dur="4.8s" repeatCount="indefinite"/></ellipse><ellipse cx="256" cy="207" rx="7" ry="10" fill="#33234F"><animate attributeName="ry" values="10;10;1;10;10" keyTimes="0;0.91;0.94;0.97;1" dur="4.8s" begin=".08s" repeatCount="indefinite"/></ellipse>
 <circle cx="166" cy="204" r="2.5" fill="white"/><circle cx="258" cy="204" r="2.5" fill="white"/>
 <path d="M148 250c10 10 22 10 32 0m45 0c10 10 22 10 32 0" stroke="#B66C73" stroke-width="3" stroke-linecap="round" opacity=".65"/>
-<path d="M190 267c12 11 27 11 40 0" stroke="#A94767" stroke-width="4" stroke-linecap="round"/>
+<path d="M190 267c12 11 27 11 40 0" stroke="#A94767" stroke-width="4" stroke-linecap="round"><animate attributeName="d" values="M190 267c12 11 27 11 40 0;M190 267c12 2 27 2 40 0;M190 267c12 11 27 11 40 0" dur="3.6s" repeatCount="indefinite"/></path>
 <path d="M190 268c11 6 27 6 39 0" stroke="#FFF0EC" stroke-width="2" stroke-linecap="round"/>
 <!-- tech ear pieces and sparkles -->
 <circle cx="112" cy="232" r="7" fill="#A9F0FF" stroke="#F3E9FF" stroke-width="2"/>
