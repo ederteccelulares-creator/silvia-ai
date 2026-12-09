@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 480" fill="none">
+<defs>
+ <linearGradient id="hair" x1="88" y1="40" x2="330" y2="420" gradientUnits="userSpaceOnUse"><stop stop-color="#D8B7FF"/><stop offset=".38" stop-color="#8654C8"/><stop offset="1" stop-color="#34205F"/></linearGradient>
+ <linearGradient id="skin" x1="150" y1="120" x2="260" y2="330" gradientUnits="userSpaceOnUse"><stop stop-color="#FFE4D8"/><stop offset="1" stop-color="#D99B91"/></linearGradient>
+ <linearGradient id="coat" x1="120" y1="320" x2="300" y2="470" gradientUnits="userSpaceOnUse"><stop stop-color="#B8A2FF"/><stop offset=".55" stop-color="#6847B8"/><stop offset="1" stop-color="#30205F"/></linearGradient>
+ <linearGradient id="lens" x1="130" y1="180" x2="290" y2="245" gradientUnits="userSpaceOnUse"><stop stop-color="#9EEBFF" stop-opacity=".28"/><stop offset="1" stop-color="#E8C6FF" stop-opacity=".1"/></linearGradient>
+ <radialGradient id="glow"><stop stop-color="#C99AFF" stop-opacity=".45"/><stop offset="1" stop-color="#8D4EFF" stop-opacity="0"/></radialGradient>
+ <filter id="shadow" x="30" y="20" width="360" height="460" filterUnits="userSpaceOnUse"><feGaussianBlur stdDeviation="12"/></filter>
+</defs>
+<ellipse cx="210" cy="438" rx="142" ry="27" fill="#A76CFF" opacity=".23" filter="url(#shadow)"/>
+<circle cx="210" cy="220" r="190" fill="url(#glow)"/>
+<!-- long hair behind -->
+<path d="M100 183C81 92 126 35 209 31c89-4 137 58 126 153l-4 169c-1 35-24 65-53 65H139c-28 0-50-25-49-54l10-181Z" fill="url(#hair)" stroke="#D8B7FF" stroke-opacity=".55" stroke-width="3"/>
+<path d="M117 139c-17 71-7 191-2 244M300 111c26 81 13 201 5 266" stroke="#E5CEFF" stroke-opacity=".35" stroke-width="8" stroke-linecap="round"/>
+<!-- shoulders and futuristic jacket -->
+<path d="M78 433c8-68 45-105 105-116h54c63 11 99 48 107 116l3 28H74l4-28Z" fill="url(#coat)" stroke="#C9B3FF" stroke-opacity=".65" stroke-width="3"/>
+<path d="m162 318 48 55 49-55 23 143H138l24-143Z" fill="#211A45" stroke="#A98BFF" stroke-width="2"/>
+<path d="m210 375 17 29-17 39-17-39 17-29Z" fill="#9CEBFF" opacity=".9"/>
+<path d="M92 399h42m152 0h42" stroke="#9DEBFF" stroke-width="3" stroke-linecap="round" opacity=".8"/>
+<!-- neck -->
+<path d="M178 276h64v60c-17 21-46 21-64 0v-60Z" fill="url(#skin)"/>
+<!-- face -->
+<path d="M132 143c0-61 33-93 79-93 52 0 81 37 78 98l-7 75c-5 48-35 82-72 82s-68-34-73-82l-5-80Z" fill="url(#skin)" stroke="#FFD6CB" stroke-width="2"/>
+<!-- bangs -->
+<path d="M119 170c-7-77 25-132 91-132 61 0 94 45 87 117-14-12-26-29-34-52-24 27-70 43-141 41l-3 26Z" fill="url(#hair)"/>
+<path d="M147 89c-8 31-8 57-4 77m34-106c-3 24-1 42 5 57m69-49c13 21 20 43 20 67" stroke="#E6D2FF" stroke-opacity=".55" stroke-width="7" stroke-linecap="round"/>
+<!-- ears -->
+<ellipse cx="126" cy="220" rx="13" ry="22" fill="#E7B3A8"/><ellipse cx="294" cy="220" rx="13" ry="22" fill="#E7B3A8"/>
+<!-- glasses -->
+<g stroke="#30234F" stroke-width="9" stroke-linejoin="round">
+ <rect x="125" y="177" width="76" height="58" rx="20" fill="url(#lens)"/>
+ <rect x="219" y="177" width="76" height="58" rx="20" fill="url(#lens)"/>
+ <path d="M201 196c6-7 13-7 18 0" stroke-linecap="round"/>
+ <path d="M125 192 111 186m184 6 14-6" stroke-linecap="round"/>
+</g>
+<path d="M143 190h37m55 0h37" stroke="#F2E7FF" stroke-opacity=".7" stroke-width="3" stroke-linecap="round"/>
+<!-- eyes -->
+<ellipse cx="164" cy="207" rx="7" ry="10" fill="#33234F"/><ellipse cx="256" cy="207" rx="7" ry="10" fill="#33234F"/>
+<circle cx="166" cy="204" r="2.5" fill="white"/><circle cx="258" cy="204" r="2.5" fill="white"/>
+<path d="M148 250c10 10 22 10 32 0m45 0c10 10 22 10 32 0" stroke="#B66C73" stroke-width="3" stroke-linecap="round" opacity=".65"/>
+<path d="M190 267c12 11 27 11 40 0" stroke="#A94767" stroke-width="4" stroke-linecap="round"/>
+<path d="M190 268c11 6 27 6 39 0" stroke="#FFF0EC" stroke-width="2" stroke-linecap="round"/>
+<!-- tech ear pieces and sparkles -->
+<circle cx="112" cy="232" r="7" fill="#A9F0FF" stroke="#F3E9FF" stroke-width="2"/>
+<circle cx="308" cy="232" r="7" fill="#A9F0FF" stroke="#F3E9FF" stroke-width="2"/>
+<path d="m67 135 5 13 13 5-13 5-5 13-5-13-13-5 13-5 5-13Zm285 42 4 10 10 4-10 4-4 10-4-10-10-4 10-4 4-10Z" fill="#B6F2FF"/>
+<circle cx="85" cy="275" r="4" fill="#F5B6FF"/><circle cx="342" cy="294" r="4" fill="#F5B6FF"/>
+</svg>

@@ -1,0 +1,23 @@
+name: SILVIA AI - Build
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install
+      - run: npm run build
+      - name: Guardar pacote da aplicação
+        uses: actions/upload-artifact@v4
+        with:
+          name: silvia-ai-web
+          path: dist/
+          if-no-files-found: error
+          retention-days: 7
