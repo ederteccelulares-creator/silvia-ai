@@ -5,7 +5,7 @@ import type { Session } from '@supabase/supabase-js'
 import { isSupabaseConfigured, supabase } from './lib/supabase'
 import './styles.css'
 
-type Message = { role: 'assistant' | 'user'; text: string; id?: string }
+type Message = { role: 'assistant' | 'user'; text: string; id?: string; memorySuggestion?: string; memoryCategory?: string; memorySaved?: boolean }
 type Conversation = { id: string; title: string; updated_at: string }
 type Reminder = { id: string; title: string; details: string | null; due_at: string | null; is_done: boolean }
 type MemoryItem = { id: string; category: string; content: string; is_active: boolean; created_at: string }
@@ -318,7 +318,7 @@ export default function App() {
       })
       if (error) throw error
       if (!data?.reply) throw new Error('A Silvia não retornou uma resposta.')
-      const assistantMessage: Message = { role: 'assistant', text: data.reply }
+      const assistantMessage: Message = { role: 'assistant', text: data.reply, memorySuggestion: data.memory_suggestion || '', memoryCategory: data.memory_category || 'preferência' }
       setMessages(prev => [...prev, assistantMessage])
       const updatedAt = new Date().toISOString()
       setConversations(prev => {
@@ -331,6 +331,17 @@ export default function App() {
       setMessages(prev => [...prev, { role: 'assistant', text: 'Tive um problema para responder agora. Sua mensagem não foi processada pela inteligência artificial. Confira a configuração do serviço e tente novamente.' }])
       setChatError(error instanceof Error ? error.message : 'Não foi possível conectar à inteligência artificial.')
     } finally { setChatSaving(false) }
+  }
+
+  async function saveSuggestedMemory(index: number) {
+    const item = messages[index]
+    if (!supabase || !session?.user.id || !item?.memorySuggestion || item.memorySaved) return
+    const { error } = await supabase.from('memory_items').insert({
+      user_id: session.user.id, category: item.memoryCategory || 'preferência',
+      content: item.memorySuggestion, source: 'conversation', is_active: true
+    })
+    if (error) { setChatError('Não consegui salvar essa memória. Tente novamente.'); return }
+    setMessages(prev => prev.map((row, i) => i === index ? { ...row, memorySaved: true } : row))
   }
 
   function toggleMic() {
@@ -421,7 +432,7 @@ export default function App() {
           {chatLoading && <div className="chat-notice">Carregando suas conversas salvas...</div>}
           {chatError && <div className="chat-error">{chatError}</div>}
           {chatSaving && <div className="chat-notice">Salvando sua conversa...</div>}
-          <div className="messages">{messages.map((m, i) => <div className={`message-row ${m.role}`} key={i}>{m.role === 'assistant' && <div className="mini-avatar"><AudioLines size={15}/></div>}<div className="bubble">{m.text}{m.role === 'assistant' && <button className="speak-button" title="Ouvir resposta" onClick={() => speak(m.text)}><Volume2 size={14}/></button>}</div></div>)}<div ref={bottom}/></div>
+          <div className="messages">{messages.map((m, i) => <div className={`message-row ${m.role}`} key={i}>{m.role === 'assistant' && <div className="mini-avatar"><AudioLines size={15}/></div>}<div className="message-content"><div className="bubble">{m.text}{m.role === 'assistant' && <button className="speak-button" title="Ouvir resposta" onClick={() => speak(m.text)}><Volume2 size={14}/></button>}</div>{m.role === 'assistant' && m.memorySuggestion && <div className="memory-suggestion"><div><Heart size={14}/><span>A Silvia percebeu algo que talvez seja útil lembrar:</span></div><p>{m.memorySuggestion}</p>{m.memorySaved ? <span className="memory-saved"><Check size={13}/> Salvo na sua memória</span> : <button onClick={() => saveSuggestedMemory(i)}>Sim, guardar na memória</button>}</div>}</div></div>)}<div ref={bottom}/></div>
           <div className="composer"><textarea value={draft} onChange={e => setDraft(e.target.value)} onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send() } }} placeholder="Escreva para a Silvia..." rows={1}/><div className="composer-actions"><span className="hint"><Command size={12}/> Enter para enviar</span><div className="action-buttons"><button className={`mic-button ${listening ? 'recording' : ''}`} onClick={toggleMic} title={listening ? 'Parar gravação' : 'Falar'}>{listening ? <MicOff size={17}/> : <Mic size={17}/>}</button><button className="send-button" onClick={() => send()} disabled={!draft.trim()}><Send size={16}/></button></div></div></div>
           <div className="disclaimer">A Silvia está em fase inicial. Voz e conversa funcionam neste dispositivo; integrações serão ativadas após configuração.</div>
         </div>
