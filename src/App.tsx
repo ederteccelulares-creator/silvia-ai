@@ -37,6 +37,8 @@ export default function App() {
   const [reminderTitle, setReminderTitle] = useState('')
   const [reminderDetails, setReminderDetails] = useState('')
   const [reminderDueAt, setReminderDueAt] = useState('')
+  const [pushStatus, setPushStatus] = useState('')
+  const [pushBusy, setPushBusy] = useState(false)
   const [chatLoading, setChatLoading] = useState(false)
   const [chatSaving, setChatSaving] = useState(false)
   const [chatError, setChatError] = useState('')
@@ -85,6 +87,43 @@ export default function App() {
     void loadConversationHistory()
     return () => { cancelled = true }
   }, [session?.user.id])
+
+  function decodeVapidKey(value: string) {
+    const padding = '='.repeat((4 - value.length % 4) % 4)
+    const base64 = (value + padding).replace(/-/g, '+').replace(/_/g, '/')
+    const raw = window.atob(base64)
+    return Uint8Array.from([...raw].map(char => char.charCodeAt(0)))
+  }
+
+  async function enablePushNotifications() {
+    const vapidKey = import.meta.env.VITE_VAPID_PUBLIC_KEY as string | undefined
+    if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) {
+      setPushStatus('Este navegador não oferece suporte a notificações push.')
+      return
+    }
+    if (!vapidKey) {
+      setPushStatus('A chave pública de notificações ainda precisa ser configurada no ambiente de publicação.')
+      return
+    }
+    if (!supabase || !session?.user.id || pushBusy) return
+    setPushBusy(true); setPushStatus('')
+    try {
+      const permission = await Notification.requestPermission()
+      if (permission !== 'granted') throw new Error('Permissão de notificações não concedida.')
+      const registration = await navigator.serviceWorker.register('/sw.js')
+      const subscription = await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: decodeVapidKey(vapidKey) })
+      const json = subscription.toJSON()
+      if (!json.endpoint || !json.keys?.p256dh || !json.keys?.auth) throw new Error('O navegador não retornou os dados necessários da inscrição.')
+      const { error } = await supabase.from('push_subscriptions').upsert({
+        user_id: session.user.id, endpoint: json.endpoint, p256dh: json.keys.p256dh, auth: json.keys.auth,
+        expiration_time: json.expirationTime ? Math.floor(json.expirationTime) : null, updated_at: new Date().toISOString()
+      }, { onConflict: 'endpoint' })
+      if (error) throw error
+      setPushStatus('Notificações ativadas neste dispositivo. O envio automático ainda depende da configuração do serviço de agendamento.')
+    } catch (error) {
+      setPushStatus(error instanceof Error ? error.message : 'Não foi possível ativar as notificações.')
+    } finally { setPushBusy(false) }
+  }
 
   async function loadReminders() {
     if (!supabase || !session?.user.id) return
@@ -286,7 +325,7 @@ export default function App() {
       <header className="topbar"><button className="mobile-menu" onClick={() => setMenuOpen(true)}><Menu size={20}/></button><div className="status"><span className="status-dot"/> Acesso privado ativo</div><div className="top-actions"><span className="secure"><span/> {session.user.email}</span><button className="avatar">{(session.user.email?.[0] || 'S').toUpperCase()}</button></div></header>
       <section className="workspace">
         {activeView === 'reminders' ? <div className="reminders-page">
-          <div className="reminders-heading"><div className="eyebrow"><Bell size={13}/> ORGANIZAÇÃO PESSOAL</div><h1>Meus lembretes<span>.</span></h1><p>Guarde compromissos e tarefas importantes em um só lugar.</p></div>
+          <div className="reminders-heading"><div className="eyebrow"><Bell size={13}/> ORGANIZAÇÃO PESSOAL</div><h1>Meus lembretes<span>.</span></h1><p>Guarde compromissos e tarefas importantes em um só lugar.</p><button className="push-enable" onClick={enablePushNotifications} disabled={pushBusy}>{pushBusy ? "Ativando..." : "Ativar notificações neste dispositivo"}</button>{pushStatus && <div className="push-status">{pushStatus}</div>}</div>
           <form className="reminder-form" onSubmit={saveReminder}>
             <div className="reminder-form-title"><span>{editingReminderId ? 'EDITAR LEMBRETE' : 'NOVO LEMBRETE'}</span><Bell size={16}/></div>
             <label>O que você precisa lembrar?<input value={reminderTitle} onChange={e => setReminderTitle(e.target.value)} placeholder="Ex.: Buscar encomenda" maxLength={500} required/></label>
