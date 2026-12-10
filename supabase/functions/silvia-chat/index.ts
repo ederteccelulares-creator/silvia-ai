@@ -104,7 +104,14 @@ Deno.serve(async (req: Request) => {
   if (!response.ok) {
     const errorText = await response.text();
     console.error("OpenAI response error", response.status, errorText.slice(0, 1200));
-    return new Response(JSON.stringify({ error: response.status === 429 ? "A inteligência artificial está com limite de uso no momento. Tente novamente em instantes." : "O serviço de inteligência artificial não conseguiu responder. Confira a chave e o acesso ao modelo." }), { status: 502, headers: corsHeaders });
+    const safeMessage = response.status === 401
+      ? "A chave de acesso à inteligência artificial está inválida ou foi revogada. O administrador precisa atualizar OPENAI_API_KEY nos segredos do Supabase."
+      : response.status === 429
+        ? "A inteligência artificial está com limite de uso ou créditos insuficientes. Verifique o faturamento e os limites da conta OpenAI."
+        : response.status === 403
+          ? "A conta da inteligência artificial não tem permissão para usar este modelo."
+          : "O serviço de inteligência artificial não conseguiu responder. Tente novamente em instantes.";
+    return new Response(JSON.stringify({ error: safeMessage }), { status: 502, headers: corsHeaders });
   }
   const result = await response.json();
   const outputText = (result.output || []).flatMap((item: { type?: string; content?: { type?: string; text?: string }[] }) =>
