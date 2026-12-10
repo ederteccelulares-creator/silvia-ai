@@ -39,7 +39,7 @@ Deno.serve(async (req: Request) => {
   try { body = await req.json(); } catch { return new Response(JSON.stringify({ error: "Requisição inválida." }), { status: 400, headers: corsHeaders }); }
   const conversationId = body.conversation_id;
   const clientNow = typeof body.local_now === 'string' && !Number.isNaN(Date.parse(body.local_now)) ? body.local_now : new Date().toISOString();
-  const timezone = typeof body.timezone === 'string' && body.timezone.length <= 80 ? body.timezone : 'UTC';
+  const timezone = typeof body.timezone === 'string' && body.timezone.length <= 80 ? body.timezone : 'America/Sao_Paulo';
   const message = typeof body.message === "string" ? body.message.trim() : "";
   if (!conversationId || !message || message.length > 12000) return new Response(JSON.stringify({ error: "Informe uma conversa e uma mensagem de até 12.000 caracteres." }), { status: 400, headers: corsHeaders });
 
@@ -75,7 +75,25 @@ Deno.serve(async (req: Request) => {
     role: item.role,
     content: item.content
   }));
-  const systemPrompt = baseInstructions + memoryContext + calendarContext + `\n\nContexto temporal do dispositivo: agora é ${clientNow}; fuso horário IANA: ${timezone}. Use esse contexto para interpretar expressões como hoje, amanhã e sexta-feira. Se o usuário pedir para agendar algo e a data ou hora estiver ambígua ou ausente, faça uma pergunta em vez de inventar. Nunca assuma que o compromisso foi salvo: apenas proponha; a pessoa precisa confirmar na interface.`;
+  let weatherContext = "";
+  const asksWeather = /\b(tempo|previs[aã]o|clima|temperatura|vai chover|chance de chuva)\b/i.test(message);
+  if (asksWeather) {
+    const cityMatch = message.match(/\bem\s+([\p{L}][\p{L} .'-]{1,50})/iu);
+    const city = cityMatch?.[1]?.trim().replace(/[?.!,;].*$/, "") || "Brusque";
+    try {
+      const geoResponse = await fetch("https://geocoding-api.open-meteo.com/v1/search?name=" + encodeURIComponent(city) + "&count=1&language=pt&format=json");
+      const geo = geoResponse.ok ? await geoResponse.json() : null;
+      const place = geo?.results?.[0];
+      if (place) {
+        const forecastResponse = await fetch("https://api.open-meteo.com/v1/forecast?latitude=" + place.latitude + "&longitude=" + place.longitude + "&current=temperature_2m,relative_humidity_2m,apparent_temperature,precipitation,weather_code,wind_speed_10m&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto&forecast_days=1");
+        if (forecastResponse.ok) {
+          const forecast = await forecastResponse.json();
+          weatherContext = "\n\nDados meteorológicos atuais consultados para " + place.name + ", " + (place.admin1 || "") + ": " + JSON.stringify({current: forecast.current, today: {max: forecast.daily?.temperature_2m_max?.[0], min: forecast.daily?.temperature_2m_min?.[0], rain_probability: forecast.daily?.precipitation_probability_max?.[0]}, timezone: forecast.timezone}) + ". Responda usando somente estes dados; não invente valores ausentes.";
+        } else weatherContext = "\n\nNão foi possível consultar o serviço meteorológico agora. Informe isso sem inventar a previsão.";
+      } else weatherContext = "\n\nNão foi possível localizar a cidade. Peça para confirmar o local; não invente a previsão.";
+    } catch { weatherContext = "\n\nO serviço meteorológico está indisponível no momento. Informe isso sem inventar a previsão."; }
+  }
+  const systemPrompt = baseInstructions + memoryContext + calendarContext + weatherContext + `\n\nContexto temporal do dispositivo: agora é ${clientNow}; fuso horário IANA: ${timezone}. Use esse contexto como horário local real para interpretar hoje, amanhã e datas relativas. Se perguntarem que dia e hora são agora, responda diretamente com dia da semana, data completa e hora local em formato 24 horas. Nunca transforme pergunta sobre data/hora em criação de lembrete. Se o usuário pedir para agendar algo e a data ou hora estiver ambígua ou ausente, faça uma pergunta em vez de inventar. Nunca assuma que o compromisso foi salvo: apenas proponha; a pessoa precisa confirmar na interface.`;
   const responseSchema = {
     type: "OBJECT",
     properties: {
