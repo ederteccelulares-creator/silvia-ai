@@ -130,6 +130,13 @@ Deno.serve(async (req: Request) => {
     outputText = JSON.stringify({ answer: `${greeting}! 💗 Estou aqui. Como posso ajudar?`, memory_suggestion: "", memory_category: "outro", calendar_suggestion: null });
     model = "silvia/conversation";
   }
+  // Small talk must never be hijacked by older agenda/reminder context.
+  const isHowAreYou = /^(como vai|como você está|como esta|como está|como vc está|como vc esta|tudo bem|tudo certo|como anda|e você|e voce)$/.test(normalizedMessage);
+  if (!outputText && isHowAreYou) {
+    outputText = JSON.stringify({ answer: "Estou bem, obrigada por perguntar! 💗 E você, como está?", memory_suggestion: "", memory_category: "outro", calendar_suggestion: null });
+    model = "silvia/conversation";
+  }
+
   // Resposta determinística para o Natal no Brasil.
   const asksChristmas = /\\b(natal|dia de natal|quando (?:ser[aá]|é) o natal)\\b/i.test(message);
   if (!outputText && asksChristmas) {
