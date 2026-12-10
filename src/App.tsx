@@ -128,7 +128,8 @@ export default function App() {
     try {
       const permission = await Notification.requestPermission()
       if (permission !== 'granted') throw new Error('Permissão de notificações não concedida.')
-      const registration = await navigator.serviceWorker.register('/sw.js')
+      const appBase = import.meta.env.BASE_URL || '/'
+      const registration = await navigator.serviceWorker.register(`${appBase}sw.js`, { scope: appBase })
       const subscription = await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: decodeVapidKey(vapidKey) })
       const json = subscription.toJSON()
       if (!json.endpoint || !json.keys?.p256dh || !json.keys?.auth) throw new Error('O navegador não retornou os dados necessários da inscrição.')
