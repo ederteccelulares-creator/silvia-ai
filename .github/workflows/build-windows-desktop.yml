@@ -6,6 +6,7 @@ on:
     branches:
       - main
       - desktop-tauri-foundation
+      - silvia-windows-v2
     paths:
       - "src/**"
       - "src-tauri/**"
