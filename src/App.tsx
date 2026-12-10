@@ -364,22 +364,47 @@ export default function App() {
     else { setMessages(initial); setConversationId(null); setDraft(''); setChatError('') }
   }
 
-  function speak(text: string) {
+  // iOS Safari exige que a síntese de voz seja desbloqueada durante um gesto do usuário.
+  // A fala real pode chegar depois da resposta da API, então fazemos um pequeno "aquecimento" no clique.
+  function unlockSpeech() {
     if (!('speechSynthesis' in window)) return
+    const warmup = new SpeechSynthesisUtterance(' ')
+    warmup.lang = 'pt-BR'
+    warmup.volume = 0
+    warmup.rate = 10
+    window.speechSynthesis.speak(warmup)
+    window.setTimeout(() => window.speechSynthesis.cancel(), 80)
+  }
+
+  function speak(text: string) {
+    if (!('speechSynthesis' in window)) {
+      setChatError('Este navegador não oferece reprodução de voz. Abra a Silvia no Safari atualizado ou em outro navegador compatível.')
+      return
+    }
     window.speechSynthesis.cancel()
     const utterance = new SpeechSynthesisUtterance(text)
     utterance.lang = 'pt-BR'
-    utterance.rate = 1
-    const voices = window.speechSynthesis.getVoices()
-    const portugueseVoice = voices.find(voice => voice.lang.toLowerCase().startsWith('pt-br'))
-      || voices.find(voice => voice.lang.toLowerCase().startsWith('pt'))
-    if (portugueseVoice) utterance.voice = portugueseVoice
-    utterance.onstart = () => setSpeaking(true)
+    utterance.rate = 0.94
+    utterance.pitch = 1.05
+    const chooseVoice = () => {
+      const voices = window.speechSynthesis.getVoices()
+      const portugueseVoice = voices.find(voice => voice.lang.toLowerCase() === 'pt-br')
+        || voices.find(voice => voice.lang.toLowerCase().startsWith('pt'))
+      if (portugueseVoice) utterance.voice = portugueseVoice
+    }
+    chooseVoice()
+    window.speechSynthesis.onvoiceschanged = chooseVoice
+    utterance.onstart = () => { setSpeaking(true); setChatError('') }
     utterance.onend = () => {
       setSpeaking(false)
-      if (voiceConversationRef.current) window.setTimeout(() => startVoiceListening(), 250)
+      if (voiceConversationRef.current) window.setTimeout(() => startVoiceListening(), 350)
     }
-    utterance.onerror = () => setSpeaking(false)
+    utterance.onerror = event => {
+      setSpeaking(false)
+      if (event.error !== 'canceled' && event.error !== 'interrupted') {
+        setChatError('O navegador bloqueou o áudio. Toque no ícone de alto-falante da resposta para liberar a fala.')
+      }
+    }
     window.speechSynthesis.speak(utterance)
   }
 
@@ -390,6 +415,7 @@ export default function App() {
       setChatError('Entre na sua conta para conversar com a Silvia.')
       return
     }
+    unlockSpeech()
     setDraft(''); setChatError(''); setChatSaving(true)
     const optimisticUser: Message = { role: 'user', text: value }
     setMessages(prev => [...prev, optimisticUser])
@@ -537,6 +563,7 @@ export default function App() {
       setListening(false); setSpeaking(false); return
     }
     if (!('speechSynthesis' in window)) { setChatError('Este navegador não oferece reprodução de voz.'); return }
+    unlockSpeech()
     voiceConversationRef.current = true; setVoiceConversation(true); setChatError('')
     startVoiceListening()
   }
