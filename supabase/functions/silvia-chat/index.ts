@@ -118,7 +118,7 @@ Deno.serve(async (req: Request) => {
 
   // Answer date/time questions deterministically from the device's local timestamp.
   // This prevents the language model from confusing a clock question with reminder creation.
-  const asksCurrentDateTime = /\\b(que dia (é|e) hoje|que horas são agora|data e hora (de )?hoje|horário de brasília|horário de silvia)\\b/i.test(message);
+  const asksCurrentDateTime = /\b(que dia (é|e) hoje|que horas são agora|data e hora (de )?hoje|horário de brasília|horário de silvia)\b/i.test(message);
   if (asksCurrentDateTime) {
     const instant = new Date(clientNow);
     const dateText = new Intl.DateTimeFormat('pt-BR', { timeZone: timezone, weekday: 'long', day: '2-digit', month: 'long', year: 'numeric' }).format(instant);
