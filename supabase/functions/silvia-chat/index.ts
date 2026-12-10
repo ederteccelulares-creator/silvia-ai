@@ -116,6 +116,15 @@ Deno.serve(async (req: Request) => {
   let model = "";
   let providerErrors: string[] = [];
 
+  // Respostas simples e previsíveis não devem depender do modelo generativo.
+  const normalizedMessage = message.toLocaleLowerCase("pt-BR").trim().replace(/[.!?]+$/g, "");
+  const isGreeting = /^(oi|olá|ola|bom dia|boa tarde|boa noite|e aí|eai|tudo bem|tudo bom)$/.test(normalizedMessage);
+  if (isGreeting) {
+    const hour = Number(new Intl.DateTimeFormat("pt-BR", { timeZone: timezone, hour: "2-digit", hourCycle: "h23" }).format(new Date(clientNow)));
+    const greeting = hour < 12 ? "Bom dia" : hour < 18 ? "Boa tarde" : "Boa noite";
+    outputText = JSON.stringify({ answer: `${greeting}! 💗 Estou aqui. Como posso ajudar?`, memory_suggestion: "", memory_category: "outro", calendar_suggestion: null });
+    model = "silvia/conversation";
+  }
   // Answer date/time questions deterministically from the device's local timestamp.
   // This prevents the language model from confusing a clock question with reminder creation.
   const asksCurrentDateTime = /\b(que dia (é|e) hoje|que horas são agora|data e hora (de )?hoje|horário de brasília|horário de silvia)\b/i.test(message);
@@ -198,7 +207,8 @@ Deno.serve(async (req: Request) => {
   const memorySuggestion = typeof structured.memory_suggestion === "string" ? structured.memory_suggestion.trim().slice(0, 500) : "";
   const allowedCategories = ["preferência", "pessoal", "rotina", "trabalho", "objetivo", "outro"];
   const memoryCategory = allowedCategories.includes(structured.memory_category || "") ? structured.memory_category : "outro";
-  const proposedEvent = structured.calendar_suggestion;
+  const explicitCalendarRequest = /\b(agende|agendar|marque|marcar|adicione na agenda|adicione ao calendário|coloque na agenda|crie um compromisso|crie uma reunião|reserve|reservar)\b/i.test(message);
+  const proposedEvent = explicitCalendarRequest ? structured.calendar_suggestion : null;
   const calendarSuggestion = proposedEvent && typeof proposedEvent.title === 'string' && proposedEvent.title.trim() && typeof proposedEvent.starts_at === 'string' && !Number.isNaN(Date.parse(proposedEvent.starts_at))
     ? { title: proposedEvent.title.trim().slice(0, 300), details: String(proposedEvent.details || '').slice(0, 2000), location: String(proposedEvent.location || '').slice(0, 500), starts_at: proposedEvent.starts_at, ends_at: typeof proposedEvent.ends_at === 'string' && !Number.isNaN(Date.parse(proposedEvent.ends_at)) ? proposedEvent.ends_at : '' }
     : null;
