@@ -21,10 +21,10 @@ Deno.serve(async (req: Request) => {
 
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
   const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-  const openAiKey = Deno.env.get("OPENAI_API_KEY");
-  const model = Deno.env.get("OPENAI_MODEL") || "gpt-6.2-astra";
+  const geminiKey = Deno.env.get("GEMINI_API_KEY");
+  const groqKey = Deno.env.get("GROQ_API_KEY");
   if (!supabaseUrl || !serviceKey) return new Response(JSON.stringify({ error: "Configuração do banco incompleta." }), { status: 503, headers: corsHeaders });
-  if (!openAiKey) return new Response(JSON.stringify({ error: "A chave da OpenAI ainda não foi configurada no servidor." }), { status: 503, headers: corsHeaders });
+  if (!geminiKey && !groqKey) return new Response(JSON.stringify({ error: "Configure GEMINI_API_KEY ou GROQ_API_KEY nos segredos do servidor." }), { status: 503, headers: corsHeaders });
 
   const authorization = req.headers.get("Authorization") || "";
   const token = authorization.replace(/^Bearer\s+/i, "");
@@ -75,48 +75,94 @@ Deno.serve(async (req: Request) => {
     role: item.role,
     content: item.content
   }));
-  const response = await fetch("https://api.openai.com/v1/responses", {
-    method: "POST",
-    headers: { "Authorization": "Bearer " + openAiKey, "Content-Type": "application/json" },
-    body: JSON.stringify({
-      model,
-      instructions: baseInstructions + memoryContext + calendarContext + `\n\nContexto temporal do dispositivo: agora é ${clientNow}; fuso horário IANA: ${timezone}. Use esse contexto para interpretar expressões como hoje, amanhã e sexta-feira. Se o usuário pedir para agendar algo e a data ou hora estiver ambígua ou ausente, faça uma pergunta em vez de inventar. Nunca assuma que o compromisso foi salvo: apenas proponha; a pessoa precisa confirmar na interface.`,
-      input,
-      tools: [{ type: "web_search" }],
-      tool_choice: "auto",
-      text: { format: { type: "json_schema", name: "silvia_reply", strict: true, schema: {
-        type: "object", additionalProperties: false,
+  const systemPrompt = baseInstructions + memoryContext + calendarContext + `\n\nContexto temporal do dispositivo: agora é ${clientNow}; fuso horário IANA: ${timezone}. Use esse contexto para interpretar expressões como hoje, amanhã e sexta-feira. Se o usuário pedir para agendar algo e a data ou hora estiver ambígua ou ausente, faça uma pergunta em vez de inventar. Nunca assuma que o compromisso foi salvo: apenas proponha; a pessoa precisa confirmar na interface.`;
+  const responseSchema = {
+    type: "OBJECT",
+    properties: {
+      answer: { type: "STRING" },
+      memory_suggestion: { type: "STRING" },
+      memory_category: { type: "STRING", enum: ["preferência", "pessoal", "rotina", "trabalho", "objetivo", "outro"] },
+      calendar_suggestion: {
+        type: "OBJECT",
         properties: {
-          answer: { type: "string" },
-          memory_suggestion: { type: "string" },
-          memory_category: { type: "string", enum: ["preferência", "pessoal", "rotina", "trabalho", "objetivo", "outro"] },
-          calendar_suggestion: { type: "object", additionalProperties: false, properties: {
-            title: { type: "string" }, details: { type: "string" }, location: { type: "string" },
-            starts_at: { type: "string" }, ends_at: { type: "string" }
-          }, required: ["title", "details", "location", "starts_at", "ends_at"] }
+          title: { type: "STRING" }, details: { type: "STRING" }, location: { type: "STRING" },
+          starts_at: { type: "STRING" }, ends_at: { type: "STRING" }
         },
-        required: ["answer", "memory_suggestion", "memory_category", "calendar_suggestion"]
-      } } },
-      max_output_tokens: 2000,
-      store: false
-    })
-  });
-  if (!response.ok) {
-    const errorText = await response.text();
-    console.error("OpenAI response error", response.status, errorText.slice(0, 1200));
-    const safeMessage = response.status === 401
-      ? "A chave de acesso à inteligência artificial está inválida ou foi revogada. O administrador precisa atualizar OPENAI_API_KEY nos segredos do Supabase."
-      : response.status === 429
-        ? "A inteligência artificial está com limite de uso ou créditos insuficientes. Verifique o faturamento e os limites da conta OpenAI."
-        : response.status === 403
-          ? "A conta da inteligência artificial não tem permissão para usar este modelo."
-          : "O serviço de inteligência artificial não conseguiu responder. Tente novamente em instantes.";
-    return new Response(JSON.stringify({ error: safeMessage }), { status: 502, headers: corsHeaders });
+        required: ["title", "details", "location", "starts_at", "ends_at"]
+      }
+    },
+    required: ["answer", "memory_suggestion", "memory_category", "calendar_suggestion"]
+  };
+  const historyItems = (history || []).reverse();
+  let outputText = "";
+  let model = "";
+  let providerErrors: string[] = [];
+
+  // Gemini is the primary provider; Groq is the automatic fallback. API keys remain server-side.
+  if (geminiKey) {
+    try {
+      const contents = historyItems.map((item) => ({
+        role: item.role === "assistant" ? "model" : "user",
+        parts: [{ text: String(item.content || "") }]
+      }));
+      const geminiResponse = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent", {
+        method: "POST",
+        headers: { "x-goog-api-key": geminiKey, "Content-Type": "application/json" },
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: systemPrompt }] },
+          contents,
+          generationConfig: { temperature: 0.7, maxOutputTokens: 2000, responseMimeType: "application/json", responseSchema }
+        })
+      });
+      if (!geminiResponse.ok) {
+        providerErrors.push("Gemini HTTP " + geminiResponse.status);
+      } else {
+        const data = await geminiResponse.json();
+        outputText = (data.candidates?.[0]?.content?.parts || []).map((part: { text?: string }) => part.text || "").join("\n").trim();
+        if (outputText) model = "gemini-2.5-flash";
+        else providerErrors.push("Gemini retornou resposta vazia");
+      }
+    } catch (error) {
+      providerErrors.push("Gemini indisponível: " + String(error).slice(0, 180));
+    }
   }
-  const result = await response.json();
-  const outputText = (result.output || []).flatMap((item: { type?: string; content?: { type?: string; text?: string }[] }) =>
-    item.type === "message" ? (item.content || []).filter(part => part.type === "output_text").map(part => part.text || "") : []
-  ).join("\n").trim();
+
+  if (!outputText && groqKey) {
+    try {
+      const groqMessages = [
+        { role: "system", content: systemPrompt + "\n\nResponda exclusivamente com um objeto JSON válido contendo answer, memory_suggestion, memory_category e calendar_suggestion." },
+        ...historyItems.map((item) => ({
+          role: item.role === "assistant" ? "assistant" : "user",
+          content: String(item.content || "")
+        }))
+      ];
+      const groqResponse = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+        method: "POST",
+        headers: { "Authorization": "Bearer " + groqKey, "Content-Type": "application/json" },
+        body: JSON.stringify({
+          model: Deno.env.get("GROQ_MODEL") || "openai/gpt-oss-120b",
+          messages: groqMessages,
+          temperature: 0.7,
+          max_tokens: 2000,
+          response_format: { type: "json_object" }
+        })
+      });
+      if (!groqResponse.ok) {
+        providerErrors.push("Groq HTTP " + groqResponse.status);
+      } else {
+        const data = await groqResponse.json();
+        outputText = String(data.choices?.[0]?.message?.content || "").trim();
+        model = Deno.env.get("GROQ_MODEL") || "openai/gpt-oss-120b";
+      }
+    } catch (error) {
+      providerErrors.push("Groq indisponível: " + String(error).slice(0, 180));
+    }
+  }
+
+  if (!outputText) {
+    console.error("Nenhum provedor de IA conseguiu responder:", providerErrors.join("; "));
+    return new Response(JSON.stringify({ error: "Não foi possível obter resposta dos provedores de IA. Verifique as chaves e os limites de uso do Gemini e da Groq." }), { status: 502, headers: corsHeaders });
+  }
   let structured: { answer?: string; memory_suggestion?: string; memory_category?: string; calendar_suggestion?: { title?: string; details?: string; location?: string; starts_at?: string; ends_at?: string } };
   try { structured = JSON.parse(outputText); } catch { return new Response(JSON.stringify({ error: "A resposta da Silvia veio em formato inválido. Tente novamente." }), { status: 502, headers: corsHeaders }); }
   const reply = typeof structured.answer === "string" ? structured.answer.trim() : "";
