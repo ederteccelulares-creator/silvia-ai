@@ -66,6 +66,12 @@ function App() {
         { keys: ['bloco de notas', 'notepad'], app: 'notepad' },
         { keys: ['calculadora', 'calculator'], app: 'calculator' },
         { keys: ['explorador de arquivos', 'explorer', 'minhas pastas'], app: 'explorer' },
+        { keys: ['gerenciador de tarefas', 'task manager'], app: 'task_manager' },
+        { keys: ['paint'], app: 'paint' },
+        { keys: ['configuracoes do windows', 'configuracoes', 'settings'], app: 'settings' },
+        { keys: ['downloads', 'pasta de downloads'], app: 'downloads' },
+        { keys: ['navegador', 'google', 'internet'], app: 'browser' },
+        { keys: ['painel de controle'], app: 'control_panel' },
       ]
       const match = commands.find(command => command.keys.some(key => normalized.includes(key)) && /(abr|abra|abrir|inicie|iniciar|execut|execute|abre)/.test(normalized))
       if (match && desktop) {
@@ -74,7 +80,7 @@ function App() {
       } else if (match) {
         add('silvia', 'Esse comando local funciona quando você abrir a versão instalada da Silvia no Windows. No navegador ele fica desativado por segurança.')
       } else {
-        add('silvia', 'Ainda não tenho uma resposta de IA conectada nesta versão. Por enquanto, teste: “Abrir bloco de notas”, “Abrir calculadora” ou “Abrir explorador de arquivos”. Depois que validarmos a base local, conectaremos a inteligência artificial e a pesquisa na internet.')
+        add('silvia', 'Ainda não tenho uma IA conectada nesta versão. Posso executar comandos locais permitidos, como abrir programas, pastas e configurações. Experimente: “Abrir calculadora”, “Abrir navegador”, “Abrir downloads” ou “Abrir gerenciador de tarefas”. A inteligência artificial será conectada na próxima etapa, depois de validarmos o aplicativo.')
       }
     } catch (error) {
       add('silvia', `Não consegui executar essa ação: ${String(error)}`)
@@ -110,7 +116,7 @@ function App() {
           <h2>Olá, sou a Silvia</h2>
           <p className="sub">Sua assistente para ajudar no computador. Vamos construir minhas funções com segurança, uma por uma.</p>
           <div className="pill">{desktop ? '● Conectada ao Windows' : '○ Prévia de interface'}</div>
-          <div className="hint"><strong>Comandos locais disponíveis</strong><br/>• Abrir bloco de notas<br/>• Abrir calculadora<br/>• Abrir explorador de arquivos</div>
+          <div className="hint"><strong>Comandos locais disponíveis</strong><br/>• Abrir bloco de notas<br/>• Abrir calculadora<br/>• Abrir explorador de arquivos<br/>• Abrir navegador<br/>• Abrir downloads<br/>• Abrir gerenciador de tarefas<br/>• Abrir configurações<br/>• Abrir Paint</div>
         </aside>
         <section className="chat">
           <div className="chathead"><strong>Conversa com Silvia</strong><span>{messages.length - 1} mensagens</span></div>
