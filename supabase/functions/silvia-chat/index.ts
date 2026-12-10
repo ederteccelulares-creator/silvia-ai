@@ -156,7 +156,7 @@ Deno.serve(async (req: Request) => {
   }
 
   // Pesquise na web apenas quando a pergunta exigir informação atual, verificação externa ou quando o usuário pedir pesquisa.
-  const asksWebSearch = /\\b(pesquise|pesquisa|procure na internet|busque na internet|pesquisar na web|na internet|mais recente|atualizado|notícias|noticia|preço atual|cotação|lançamento|últimas informações|presidente|governador|prefeito|primeiro-ministro|ministro atual|quem ocupa|quem é o atual|quem está atualmente|qual é o atual|quanto custa atualmente|valor atual)\\b/i.test(message);
+  const asksWebSearch = /\b(pesquise|pesquisa|procure na internet|busque na internet|pesquisar na web|na internet|mais recente|atualizado|notícias|noticia|preço atual|cotação|lançamento|últimas informações|presidente|governador|prefeito|primeiro-ministro|ministro atual|quem ocupa|quem é o atual|quem está atualmente|qual é o atual|quanto custa atualmente|valor atual)\b/i.test(message);
   const webSearchContext = asksWebSearch
     ? "A pessoa pediu ou precisa de informação atualizada. Use a pesquisa Google integrada para buscar fontes atuais; baseie a resposta nos resultados encontrados, diferencie fatos de incertezas e não invente. Se a pesquisa falhar, informe claramente."
     : "";
