@@ -116,8 +116,19 @@ Deno.serve(async (req: Request) => {
   let model = "";
   let providerErrors: string[] = [];
 
+  // Answer date/time questions deterministically from the device's local timestamp.
+  // This prevents the language model from confusing a clock question with reminder creation.
+  const asksCurrentDateTime = /\\b(que dia (é|e) hoje|que horas são agora|data e hora (de )?hoje|horário de brasília|horário de silvia)\\b/i.test(message);
+  if (asksCurrentDateTime) {
+    const instant = new Date(clientNow);
+    const dateText = new Intl.DateTimeFormat('pt-BR', { timeZone: timezone, weekday: 'long', day: '2-digit', month: 'long', year: 'numeric' }).format(instant);
+    const timeText = new Intl.DateTimeFormat('pt-BR', { timeZone: timezone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(instant);
+    outputText = JSON.stringify({ answer: `Hoje é ${dateText}. Agora são ${timeText} no horário de ${timezone === 'America/Sao_Paulo' ? 'Brasília' : timezone}.`, memory_suggestion: '', memory_category: 'outro', calendar_suggestion: null });
+    model = 'clock/timezone';
+  }
+
   // Gemini is the primary provider; Groq is the automatic fallback. API keys remain server-side.
-  if (geminiKey) {
+  if (!outputText && geminiKey) {
     try {
       const contents = historyItems.map((item) => ({
         role: item.role === "assistant" ? "model" : "user",
