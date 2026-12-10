@@ -209,11 +209,14 @@ Deno.serve(async (req: Request) => {
         method: "POST",
         headers: { "Authorization": "Bearer " + groqKey, "Content-Type": "application/json" },
         body: JSON.stringify({
-          model: Deno.env.get("GROQ_MODEL") || "openai/gpt-oss-120b",
+          // Browser search is supported on GPT-OSS models; force the search-capable model for web requests.
+          model: asksWebSearch ? "openai/gpt-oss-120b" : (Deno.env.get("GROQ_MODEL") || "openai/gpt-oss-120b"),
           messages: groqMessages,
-          temperature: 0.7,
-          max_tokens: 2000,
-          ...(asksWebSearch ? { tools: [{ type: "browser_search" }] } : { response_format: { type: "json_object" } })
+          temperature: asksWebSearch ? 0.4 : 0.7,
+          max_completion_tokens: 2000,
+          ...(asksWebSearch
+            ? { tools: [{ type: "browser_search" }], tool_choice: "required", citation_options: "enabled", reasoning_effort: "low" }
+            : { response_format: { type: "json_object" } })
         })
       });
       if (!groqResponse.ok) {
