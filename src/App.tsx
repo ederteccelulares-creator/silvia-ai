@@ -356,8 +356,15 @@ export default function App() {
     if (!('speechSynthesis' in window)) return
     window.speechSynthesis.cancel()
     const utterance = new SpeechSynthesisUtterance(text)
-    utterance.lang = 'pt-BR'; utterance.rate = 1
-    utterance.onstart = () => setSpeaking(true); utterance.onend = () => setSpeaking(false)
+    utterance.lang = 'pt-BR'
+    utterance.rate = 1
+    const voices = window.speechSynthesis.getVoices()
+    const portugueseVoice = voices.find(voice => voice.lang.toLowerCase().startsWith('pt-br'))
+      || voices.find(voice => voice.lang.toLowerCase().startsWith('pt'))
+    if (portugueseVoice) utterance.voice = portugueseVoice
+    utterance.onstart = () => setSpeaking(true)
+    utterance.onend = () => setSpeaking(false)
+    utterance.onerror = () => setSpeaking(false)
     window.speechSynthesis.speak(utterance)
   }
 
@@ -434,11 +441,21 @@ export default function App() {
     if (listening) { recognition.current?.stop(); setListening(false); return }
     const Engine = window.SpeechRecognition || window.webkitSpeechRecognition
     if (!Engine) { alert('Seu navegador não oferece reconhecimento de voz. Você pode digitar sua mensagem.'); return }
+    if ('speechSynthesis' in window) window.speechSynthesis.cancel()
+    setSpeaking(false)
     const instance = new Engine()
-    instance.lang = 'pt-BR'; instance.interimResults = false
-    instance.onresult = event => { setDraft(event.results[0][0].transcript); setListening(false) }
-    instance.onend = () => setListening(false); instance.onerror = () => setListening(false)
-    recognition.current = instance; setListening(true); instance.start()
+    instance.lang = 'pt-BR'
+    instance.interimResults = false
+    instance.onresult = event => {
+      const transcript = event.results[0][0].transcript.trim()
+      if (transcript) setDraft(transcript)
+      setListening(false)
+    }
+    instance.onend = () => setListening(false)
+    instance.onerror = () => setListening(false)
+    recognition.current = instance
+    setListening(true)
+    try { instance.start() } catch { setListening(false) }
   }
 
   if (!authReady) return <div className="auth-screen"><div className="auth-card"><div className="brand-mark"><AudioLines size={22}/></div><h1>Preparando a Silvia...</h1><p>Verificando seu acesso com segurança.</p></div></div>
