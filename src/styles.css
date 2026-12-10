@@ -400,3 +400,5 @@ footer{border-top:1px solid var(--silvia-line);color:#827a92}
 .mic-button.voice-mode{border-color:rgba(179,145,235,.38);background:linear-gradient(145deg,#29213b,#1b1728);color:#d8c5ff}
 .mic-button.voice-mode.active{background:linear-gradient(135deg,#8758c7,#57358e);border-color:#c2a0ff;color:#fff;box-shadow:0 0 0 3px rgba(158,111,225,.16),0 0 20px rgba(151,105,223,.3)}
 .mic-button.voice-mode.active svg{filter:drop-shadow(0 0 5px rgba(255,255,255,.65))}
+
+.engine-label { display: inline-block; margin-top: 7px; color: #bda5e8; font-size: 11px; letter-spacing: .02em; opacity: .85; }
