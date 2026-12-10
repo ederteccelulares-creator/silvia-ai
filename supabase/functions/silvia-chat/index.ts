@@ -156,10 +156,13 @@ Deno.serve(async (req: Request) => {
   }
 
   // Pesquise na web apenas quando a pergunta exigir informação atual, verificação externa ou quando o usuário pedir pesquisa.
-  const asksWebSearch = /\b(pesquise|pesquisa|procure na internet|busque na internet|pesquisar na web|na internet|mais recente|atualizado|notícias|noticia|preço atual|cotação|lançamento|últimas informações|presidente|governador|prefeito|primeiro-ministro|ministro atual|quem ocupa|quem é o atual|quem está atualmente|qual é o atual|quanto custa atualmente|valor atual)\b/i.test(message);
+  const asksWebSearch = /\\b(pesquise|pesquisa|procure|busque|pesquisar|internet|web|atual|atualmente|hoje|agora|mais recente|último|última|notícias|notícia|preço|cotação|lançamento|presidente|governador|prefeito|primeiro-ministro|ministro|quem ocupa|quem é|quem está|qual é|quanto custa|valor|resultado|placar|eleição|lei vigente|regra atual)\\b/i.test(message);
   const webSearchContext = asksWebSearch
-    ? "A pessoa pediu ou precisa de informação atualizada. Use a pesquisa Google integrada para buscar fontes atuais; baseie a resposta nos resultados encontrados, diferencie fatos de incertezas e não invente. Se a pesquisa falhar, informe claramente."
+    ? "A pergunta exige informação atual ou verificação externa. Pesquise com Google Search antes de responder. Responda diretamente à pergunta, em português brasileiro, usando os resultados encontrados. Não mude para agenda, lembretes ou conselhos. Se não houver fonte confiável, diga que não conseguiu confirmar."
     : "";
+  if (asksWebSearch && !geminiKey) {
+    return new Response(JSON.stringify({ error: "A pesquisa na internet ainda não está ativada. Configure a chave GEMINI_API_KEY nos segredos do Supabase para a Silvia pesquisar e verificar informações atuais." }), { status: 503, headers: corsHeaders });
+  }
 
   // Gemini is the primary provider; Groq is the automatic fallback. API keys remain server-side.
   if (!outputText && geminiKey) {
