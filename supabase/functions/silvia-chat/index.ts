@@ -168,7 +168,7 @@ Deno.serve(async (req: Request) => {
         role: item.role === "assistant" ? "model" : "user",
         parts: [{ text: String(item.content || "") }]
       }));
-      const geminiResponse = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent", {
+      const geminiResponse = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent", {
         method: "POST",
         headers: { "x-goog-api-key": geminiKey, "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -185,7 +185,7 @@ Deno.serve(async (req: Request) => {
       } else {
         const data = await geminiResponse.json();
         outputText = (data.candidates?.[0]?.content?.parts || []).map((part: { text?: string }) => part.text || "").join("\n").trim();
-        if (outputText) model = "gemini-2.5-flash";
+        if (outputText) model = "gemini-3.5-flash-lite";
         else providerErrors.push("Gemini retornou resposta vazia");
       }
     } catch (error) {
