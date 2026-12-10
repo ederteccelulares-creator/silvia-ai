@@ -404,7 +404,17 @@ export default function App() {
         setConversationId(activeConversationId)
       }
       const { data, error } = await supabase.functions.invoke('silvia-chat', {
-        body: { conversation_id: activeConversationId, message: value, local_now: new Date().toISOString(), timezone: Intl.DateTimeFormat().resolvedOptions().timeZone }
+        body: (() => {
+          const now = new Date()
+          const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'America/Sao_Paulo'
+          const local = new Date(now.toLocaleString('en-US', { timeZone: timezone }))
+          const offsetMinutes = Math.round((local.getTime() - now.getTime()) / 60000)
+          const sign = offsetMinutes >= 0 ? '+' : '-'
+          const absOffset = Math.abs(offsetMinutes)
+          const offset = sign + String(Math.floor(absOffset / 60)).padStart(2, '0') + ':' + String(absOffset % 60).padStart(2, '0')
+          const localNow = new Date(now.getTime() + offsetMinutes * 60000).toISOString().slice(0, 19) + offset
+          return { conversation_id: activeConversationId, message: value, local_now: localNow, timezone }
+        })()
       })
       if (error) throw error
       if (!data?.reply) throw new Error('A Silvia não retornou uma resposta.')
