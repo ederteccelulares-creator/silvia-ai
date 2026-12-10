@@ -145,6 +145,12 @@ Deno.serve(async (req: Request) => {
     model = 'clock/timezone';
   }
 
+  // Pesquise na web apenas quando a pergunta exigir informação atual, verificação externa ou quando o usuário pedir pesquisa.
+  const asksWebSearch = /\\b(pesquise|pesquisa|procure na internet|busque na internet|pesquisar na web|na internet|mais recente|atualizado|hoje|agora|notícias|noticia|preço atual|cotação|lançamento|últimas informações)\\b/i.test(message);
+  const webSearchContext = asksWebSearch
+    ? "A pessoa pediu ou precisa de informação atualizada. Use a pesquisa Google integrada para buscar fontes atuais; baseie a resposta nos resultados encontrados, diferencie fatos de incertezas e não invente. Se a pesquisa falhar, informe claramente."
+    : "";
+
   // Gemini is the primary provider; Groq is the automatic fallback. API keys remain server-side.
   if (!outputText && geminiKey) {
     try {
@@ -156,9 +162,10 @@ Deno.serve(async (req: Request) => {
         method: "POST",
         headers: { "x-goog-api-key": geminiKey, "Content-Type": "application/json" },
         body: JSON.stringify({
-          systemInstruction: { parts: [{ text: systemPrompt }] },
+          systemInstruction: { parts: [{ text: systemPrompt + (webSearchContext ? "\\n\\n" + webSearchContext : "") }] },
           contents,
-          generationConfig: { temperature: 0.7, maxOutputTokens: 2000, responseMimeType: "application/json", responseSchema }
+          generationConfig: { temperature: 0.7, maxOutputTokens: 2000, responseMimeType: "application/json", responseSchema },
+          ...(asksWebSearch ? { tools: [{ google_search: {} }] } : {})
         })
       });
       if (!geminiResponse.ok) {
