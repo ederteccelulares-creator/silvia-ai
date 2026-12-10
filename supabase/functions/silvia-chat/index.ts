@@ -156,7 +156,7 @@ Deno.serve(async (req: Request) => {
   }
 
   // Pesquise na web apenas quando a pergunta exigir informação atual, verificação externa ou quando o usuário pedir pesquisa.
-  const asksWebSearch = /\\b(pesquise|pesquisa|procure|busque|pesquisar|internet|web|atual|atualmente|hoje|agora|mais recente|último|última|notícias|notícia|preço|cotação|lançamento|presidente|governador|prefeito|primeiro-ministro|ministro|quem ocupa|quem é|quem está|qual é|quanto custa|valor|resultado|placar|eleição|lei vigente|regra atual)\\b/i.test(message);
+  const asksWebSearch = /\b(pesquise|pesquisa|procure|busque|pesquisar|internet|web|atual|atualmente|hoje|agora|mais recente|último|última|notícias|notícia|preço|cotação|lançamento|presidente|governador|prefeito|primeiro-ministro|ministro|quem ocupa|quem é|quem está|qual é|quanto custa|valor|resultado|placar|eleição|lei vigente|regra atual)\b/i.test(message);
   const webSearchContext = asksWebSearch
     ? "A pergunta exige informação atual ou verificação externa. Pesquise com Google Search antes de responder. Responda diretamente à pergunta, em português brasileiro, usando os resultados encontrados. Não mude para agenda, lembretes ou conselhos. Se não houver fonte confiável, diga que não conseguiu confirmar."
     : "";
