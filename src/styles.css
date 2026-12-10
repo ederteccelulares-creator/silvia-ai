@@ -316,3 +316,25 @@ footer{border-top:1px solid var(--silvia-line);color:#827a92}
   .silvia-character{height:100%!important;max-height:330px!important;max-width:min(88vw,285px)!important}
   .silvia-welcome{padding-bottom:16px!important}
 }
+
+
+/* Silvia: presença viva e estados de interação */
+.silvia-stage{isolation:isolate}
+.silvia-character{position:relative;z-index:2;filter:drop-shadow(0 12px 28px #8e4dff55);transform-origin:50% 65%;animation:silviaBreath 4.2s ease-in-out infinite,silviaBlink 6.5s infinite}
+.silvia-aura{animation:silviaAura 3.2s ease-in-out infinite}
+.silvia-orbit-one{animation:silviaOrbit 13s linear infinite}
+.silvia-orbit-two{animation:silviaOrbit 18s linear infinite reverse}
+.silvia-character.is-listening{animation:silviaListen 1.5s ease-in-out infinite;filter:drop-shadow(0 0 24px #a76bff)}
+.silvia-character.is-speaking{animation:silviaSpeak .42s ease-in-out infinite alternate;filter:drop-shadow(0 0 30px #c28cff)}
+.silvia-character.is-thinking{animation:silviaThink 1.8s ease-in-out infinite;filter:drop-shadow(0 0 22px #8d63ff)}
+.conversation-avatar-wrap.is-speaking,.conversation-avatar-wrap.is-listening{animation:silviaPulse 1s ease-in-out infinite}
+.conversation-avatar-wrap.is-thinking{animation:silviaThink 1.8s ease-in-out infinite}
+@keyframes silviaBreath{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-5px) scale(1.012)}}
+@keyframes silviaBlink{0%,44%,48%,100%{filter:brightness(1)}46%{filter:brightness(.88)}}
+@keyframes silviaListen{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-4px) scale(1.025)}}
+@keyframes silviaSpeak{from{transform:translateY(0) scale(1)}to{transform:translateY(-2px) scale(1.018)}}
+@keyframes silviaThink{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-5px) rotate(1deg)}}
+@keyframes silviaAura{0%,100%{opacity:.55;transform:scale(.96)}50%{opacity:1;transform:scale(1.08)}}
+@keyframes silviaOrbit{to{transform:rotate(360deg)}}
+@keyframes silviaPulse{50%{box-shadow:0 0 0 7px #a76bff22,0 0 25px #a76bff66}}
+@media(prefers-reduced-motion:reduce){.silvia-character,.silvia-aura,.silvia-orbit-one,.silvia-orbit-two,.conversation-avatar-wrap{animation:none!important}}
