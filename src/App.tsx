@@ -63,6 +63,8 @@ export default function App() {
   const [draft, setDraft] = useState('')
   const [listening, setListening] = useState(false)
   const [speaking, setSpeaking] = useState(false)
+  const [voiceConversation, setVoiceConversation] = useState(false)
+  const voiceConversationRef = useRef(false)
   const [menuOpen, setMenuOpen] = useState(false)
   const recognition = useRef<SpeechRecognitionLike | null>(null)
   const bottom = useRef<HTMLDivElement>(null)
@@ -363,7 +365,10 @@ export default function App() {
       || voices.find(voice => voice.lang.toLowerCase().startsWith('pt'))
     if (portugueseVoice) utterance.voice = portugueseVoice
     utterance.onstart = () => setSpeaking(true)
-    utterance.onend = () => setSpeaking(false)
+    utterance.onend = () => {
+      setSpeaking(false)
+      if (voiceConversationRef.current) window.setTimeout(() => startVoiceListening(), 250)
+    }
     utterance.onerror = () => setSpeaking(false)
     window.speechSynthesis.speak(utterance)
   }
@@ -437,25 +442,50 @@ export default function App() {
     setMessages(prev => prev.map((row, i) => i === index ? { ...row, calendarSaved: true } : row))
   }
 
-  function toggleMic() {
-    if (listening) { recognition.current?.stop(); setListening(false); return }
+  function startVoiceListening() {
     const Engine = window.SpeechRecognition || window.webkitSpeechRecognition
-    if (!Engine) { alert('Seu navegador não oferece reconhecimento de voz. Você pode digitar sua mensagem.'); return }
-    if ('speechSynthesis' in window) window.speechSynthesis.cancel()
-    setSpeaking(false)
+    if (!Engine) {
+      setVoiceConversation(false); voiceConversationRef.current = false
+      setChatError('Este navegador não oferece reconhecimento de voz contínuo. Você pode usar o microfone comum ou digitar.')
+      return
+    }
     const instance = new Engine()
-    instance.lang = 'pt-BR'
-    instance.interimResults = false
+    instance.lang = 'pt-BR'; instance.interimResults = false
     instance.onresult = event => {
       const transcript = event.results[0][0].transcript.trim()
-      if (transcript) setDraft(transcript)
       setListening(false)
+      if (!transcript) return
+      if (voiceConversationRef.current) send(transcript); else setDraft(transcript)
     }
     instance.onend = () => setListening(false)
-    instance.onerror = () => setListening(false)
-    recognition.current = instance
-    setListening(true)
-    try { instance.start() } catch { setListening(false) }
+    instance.onerror = () => {
+      setListening(false)
+      if (voiceConversationRef.current) { voiceConversationRef.current = false; setVoiceConversation(false); setChatError('A escuta foi interrompida pelo navegador. Ative novamente para continuar.') }
+    }
+    recognition.current = instance; setListening(true)
+    try { instance.start() } catch {
+      setListening(false)
+      if (voiceConversationRef.current) { voiceConversationRef.current = false; setVoiceConversation(false); setChatError('Não foi possível iniciar o microfone. Verifique a permissão do navegador.') }
+    }
+  }
+
+  function toggleVoiceConversation() {
+    if (voiceConversationRef.current) {
+      voiceConversationRef.current = false; setVoiceConversation(false)
+      recognition.current?.stop()
+      if ('speechSynthesis' in window) window.speechSynthesis.cancel()
+      setListening(false); setSpeaking(false); return
+    }
+    if (!('speechSynthesis' in window)) { setChatError('Este navegador não oferece reprodução de voz.'); return }
+    voiceConversationRef.current = true; setVoiceConversation(true); setChatError('')
+    startVoiceListening()
+  }
+
+  function toggleMic() {
+    if (listening) { recognition.current?.stop(); setListening(false); return }
+    if ('speechSynthesis' in window) window.speechSynthesis.cancel()
+    setSpeaking(false); voiceConversationRef.current = false; setVoiceConversation(false)
+    startVoiceListening()
   }
 
   if (!authReady) return <div className="auth-screen"><div className="auth-card"><div className="brand-mark"><AudioLines size={22}/></div><h1>Preparando a Silvia...</h1><p>Verificando seu acesso com segurança.</p></div></div>
@@ -553,7 +583,7 @@ export default function App() {
           {chatError && <div className="chat-error">{chatError}</div>}
           {chatSaving && <div className="chat-notice">Salvando sua conversa...</div>}
           <div className="messages">{messages.map((m, i) => <div className={`message-row ${m.role}`} key={i}>{m.role === 'assistant' && <div className="mini-avatar"><AudioLines size={15}/></div>}<div className="message-content"><div className="bubble">{m.text}{m.role === 'assistant' && <button className="speak-button" title="Ouvir resposta" onClick={() => speak(m.text)}><Volume2 size={14}/></button>}</div>{m.role === 'assistant' && m.memorySuggestion && <div className="memory-suggestion"><div><Heart size={14}/><span>A Silvia percebeu algo que talvez seja útil lembrar:</span></div><p>{m.memorySuggestion}</p>{m.memorySaved ? <span className="memory-saved"><Check size={13}/> Salvo na sua memória</span> : <button onClick={() => saveSuggestedMemory(i)}>Sim, guardar na memória</button>}</div>}{m.role === 'assistant' && m.calendarSuggestion && <div className="calendar-suggestion"><div><CalendarDays size={14}/><span>Compromisso identificado</span></div><strong>{m.calendarSuggestion.title}</strong><p>{new Date(m.calendarSuggestion.starts_at).toLocaleString('pt-BR', { dateStyle: 'full', timeStyle: 'short' })}</p>{m.calendarSuggestion.location && <p>{m.calendarSuggestion.location}</p>}{m.calendarSuggestion.details && <p>{m.calendarSuggestion.details}</p>}{m.calendarSaved ? <span className="memory-saved"><Check size={13}/> Adicionado à sua agenda</span> : <button onClick={() => saveSuggestedCalendarEvent(i)}>Confirmar e adicionar à agenda</button>}</div>}</div></div>)}<div ref={bottom}/></div>
-          <div className="composer"><textarea value={draft} onChange={e => setDraft(e.target.value)} onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send() } }} placeholder="Escreva para a Silvia..." rows={1}/><div className="composer-actions"><span className="hint"><Command size={12}/> Enter para enviar</span><div className="action-buttons"><button className={`mic-button ${listening ? 'recording' : ''}`} onClick={toggleMic} title={listening ? 'Parar gravação' : 'Falar'}>{listening ? <MicOff size={17}/> : <Mic size={17}/>}</button><button className="send-button" onClick={() => send()} disabled={!draft.trim()}><Send size={16}/></button></div></div></div>
+          <div className="composer"><textarea value={draft} onChange={e => setDraft(e.target.value)} onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send() } }} placeholder={voiceConversation ? "Conversa por voz ativada..." : "Escreva para a Silvia..."} rows={1}/><div className="composer-actions"><span className="hint"><Command size={12}/> Enter para enviar</span><div className="action-buttons"><button className={`mic-button voice-mode ${voiceConversation ? 'active' : ''}`} onClick={toggleVoiceConversation} title={voiceConversation ? 'Desativar conversa contínua' : 'Ativar conversa contínua'}><AudioLines size={17}/></button><button className={`mic-button ${listening ? 'recording' : ''}`} onClick={toggleMic} title={listening ? 'Parar gravação' : 'Falar'}>{listening ? <MicOff size={17}/> : <Mic size={17}/>}</button><button className="send-button" onClick={() => send()} disabled={!draft.trim()}><Send size={16}/></button></div></div></div>
           <div className="disclaimer">A Silvia está em fase inicial. Voz e conversa funcionam neste dispositivo; integrações serão ativadas após configuração.</div>
         </div>
         {messages.length <= 1 && <div className="suggestions"><span>EXPERIMENTE</span>{['Me ajude a organizar meu dia','Crie um lembrete','Quero conversar um pouco'].map(s => <button key={s} onClick={() => send(s)}>{s}<ChevronRight size={13}/></button>)}</div>}
