@@ -450,14 +450,26 @@ export default function App() {
       return
     }
     const instance = new Engine()
-    instance.lang = 'pt-BR'; instance.interimResults = false
+    let receivedTranscript = false
+    instance.lang = 'pt-BR'
+    instance.interimResults = false
     instance.onresult = event => {
       const transcript = event.results[0][0].transcript.trim()
+      receivedTranscript = Boolean(transcript)
       setListening(false)
       if (!transcript) return
-      if (voiceConversationRef.current) send(transcript); else setDraft(transcript)
+      if (voiceConversationRef.current) send(transcript)
+      else setDraft(transcript)
     }
-    instance.onend = () => setListening(false)
+    instance.onend = () => {
+      setListening(false)
+      // If the user stayed silent, keep the opted-in voice session ready.
+      if (voiceConversationRef.current && !receivedTranscript) {
+        window.setTimeout(() => {
+          if (voiceConversationRef.current && !window.speechSynthesis.speaking) startVoiceListening()
+        }, 700)
+      }
+    }
     instance.onerror = () => {
       setListening(false)
       if (voiceConversationRef.current) { voiceConversationRef.current = false; setVoiceConversation(false); setChatError('A escuta foi interrompida pelo navegador. Ative novamente para continuar.') }
