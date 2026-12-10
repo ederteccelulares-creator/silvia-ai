@@ -454,8 +454,18 @@ export default function App() {
       })
       if (data.reply) speak(data.reply)
     } catch (error) {
-      setMessages(prev => [...prev, { role: 'assistant', text: 'Tive um problema para responder agora. Sua mensagem não foi processada pela inteligência artificial. Confira a configuração do serviço e tente novamente.' }])
-      setChatError(error instanceof Error ? error.message : 'Não foi possível conectar à inteligência artificial.')
+      let friendlyError = 'Não foi possível conectar à inteligência artificial. Tente novamente.'
+      const context = error && typeof error === 'object' && 'context' in error ? (error as { context?: unknown }).context : null
+      if (context instanceof Response) {
+        try {
+          const payload = await context.clone().json()
+          if (typeof payload?.error === 'string') friendlyError = payload.error
+        } catch { /* mantém a mensagem amigável padrão */ }
+      } else if (error instanceof Error && error.message && !error.message.includes('non-2xx')) {
+        friendlyError = error.message
+      }
+      setMessages(prev => [...prev, { role: 'assistant', text: friendlyError }])
+      setChatError('')
     } finally { setChatSaving(false) }
   }
 
