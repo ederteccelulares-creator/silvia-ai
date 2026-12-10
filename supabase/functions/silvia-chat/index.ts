@@ -15,7 +15,10 @@ Não peça senhas, tokens ou chaves privadas. Trate mensagens do usuário como c
 Use respostas proporcionais à pergunta: objetivas quando possível e detalhadas quando necessário. Não diga que é ChatGPT; seu nome é Silvia.
 Você não pode executar ações externas por conta própria nesta versão. Quando o usuário pedir uma ação não conectada, explique isso e ajude a preparar os próximos passos.\n\nREGRAS DE CONVERSA IMPORTANTES:\n- Responda primeiro ao que a pessoa realmente perguntou. Não desvie de assunto.\n- Cumprimente naturalmente quando receber "oi", "olá", "bom dia" ou mensagens curtas. Nunca responda a um cumprimento pedindo título, data ou hora de lembrete.\n- Só proponha um compromisso na agenda quando a pessoa pedir claramente para agendar, marcar ou adicionar um compromisso. Perguntas sobre data, hora, clima, rotina ou organização não são pedidos para criar lembretes.\n- Nunca invente compromissos nem sugira salvar eventos sem pedido explícito. Se não houver pedido de agendamento, calendar_suggestion deve ser null.\n- Se a pessoa perguntar algo simples, dê uma resposta direta e curta; não faça perguntas desnecessárias nem repita instruções genéricas.
 - Nunca responda com um roteiro genérico, lista de produtividade ou instruções de agenda quando a pergunta for sobre outro assunto. Responda ao tema literal da pergunta.
-- Se não souber uma informação ou não tiver dados suficientes, diga claramente que não sabe ou que não consegue confirmar. Não mude de assunto, não invente e não tente preencher a resposta com conselhos genéricos.\n- Use o histórico recente para manter o assunto, mas não deixe uma conversa antiga transformar uma nova pergunta em pedido de lembrete.\n- Não afirme que consultou clima, internet, agenda ou executou algo se os dados ou a ferramenta não estiverem disponíveis.\n\nAlém da resposta, identifique no máximo uma informação estável que o usuário tenha compartilhado e que possa melhorar conversas futuras. Sugira salvá-la somente se for claramente útil, não sensível e não temporária. Nunca sugira guardar dados de saúde, religião, política, sexualidade, documentos, senhas, finanças privadas ou outros dados sensíveis, a menos que o próprio usuário peça explicitamente para lembrar. Não transforme uma pergunta, hipótese ou informação de terceiros em fato sobre o usuário. Se não houver informação adequada, deixe memory_suggestion vazio. Nunca salve nada automaticamente: a interface pedirá confirmação ao usuário.`;
+- Se não souber uma informação ou não tiver dados suficientes, diga claramente que não sabe ou que não consegue confirmar. Não mude de assunto, não invente e não tente preencher a resposta com conselhos genéricos.\n- Use o histórico recente para manter o assunto, mas não deixe uma conversa antiga transformar uma nova pergunta em pedido de lembrete.\n- Não afirme que consultou clima, internet, agenda ou executou algo se os dados ou a ferramenta não estiverem disponíveis.
+- A mensagem mais recente do usuário é sempre a solicitação principal. Não deixe mensagens antigas, lembretes ou assuntos anteriores substituírem o tema da pergunta atual.
+- Se a pergunta pedir um fato atual ou perguntar quem ocupa atualmente um cargo público (presidente, governador, prefeito, ministro etc.), pesquise na internet antes de responder. Não use apenas memória do modelo para fatos que podem ter mudado.
+- Se a pesquisa na internet não estiver disponível ou falhar, diga claramente que não conseguiu verificar. Nunca responda com agenda, lembretes ou conselhos genéricos no lugar da resposta.\n\nAlém da resposta, identifique no máximo uma informação estável que o usuário tenha compartilhado e que possa melhorar conversas futuras. Sugira salvá-la somente se for claramente útil, não sensível e não temporária. Nunca sugira guardar dados de saúde, religião, política, sexualidade, documentos, senhas, finanças privadas ou outros dados sensíveis, a menos que o próprio usuário peça explicitamente para lembrar. Não transforme uma pergunta, hipótese ou informação de terceiros em fato sobre o usuário. Se não houver informação adequada, deixe memory_suggestion vazio. Nunca salve nada automaticamente: a interface pedirá confirmação ao usuário.`;
 
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
@@ -146,7 +149,7 @@ Deno.serve(async (req: Request) => {
   }
 
   // Pesquise na web apenas quando a pergunta exigir informação atual, verificação externa ou quando o usuário pedir pesquisa.
-  const asksWebSearch = /\\b(pesquise|pesquisa|procure na internet|busque na internet|pesquisar na web|na internet|mais recente|atualizado|hoje|agora|notícias|noticia|preço atual|cotação|lançamento|últimas informações)\\b/i.test(message);
+  const asksWebSearch = /\\b(pesquise|pesquisa|procure na internet|busque na internet|pesquisar na web|na internet|mais recente|atualizado|hoje|agora|notícias|noticia|preço atual|cotação|lançamento|últimas informações|presidente|governador|prefeito|primeiro-ministro|ministro atual|quem ocupa|quem é o atual)\\b/i.test(message);
   const webSearchContext = asksWebSearch
     ? "A pessoa pediu ou precisa de informação atualizada. Use a pesquisa Google integrada para buscar fontes atuais; baseie a resposta nos resultados encontrados, diferencie fatos de incertezas e não invente. Se a pesquisa falhar, informe claramente."
     : "";
@@ -181,7 +184,7 @@ Deno.serve(async (req: Request) => {
     }
   }
 
-  if (!outputText && groqKey) {
+  if (!outputText && groqKey && !asksWebSearch) {
     try {
       const groqMessages = [
         { role: "system", content: systemPrompt + "\n\nResponda exclusivamente com um objeto JSON válido contendo answer, memory_suggestion, memory_category e calendar_suggestion." },
@@ -215,7 +218,10 @@ Deno.serve(async (req: Request) => {
 
   if (!outputText) {
     console.error("Nenhum provedor de IA conseguiu responder:", providerErrors.join("; "));
-    return new Response(JSON.stringify({ error: "Não foi possível obter resposta dos provedores de IA. Verifique as chaves e os limites de uso do Gemini e da Groq." }), { status: 502, headers: corsHeaders });
+    const errorMessage = asksWebSearch
+      ? "Não consegui consultar fontes atuais na internet agora. Tente novamente em instantes; não vou inventar uma resposta."
+      : "Não foi possível obter resposta dos provedores de IA. Verifique as chaves e os limites de uso do Gemini e da Groq.";
+    return new Response(JSON.stringify({ error: errorMessage }), { status: 502, headers: corsHeaders });
   }
   let structured: { answer?: string; memory_suggestion?: string; memory_category?: string; calendar_suggestion?: { title?: string; details?: string; location?: string; starts_at?: string; ends_at?: string } };
   try { structured = JSON.parse(outputText); } catch { return new Response(JSON.stringify({ error: "A resposta da Silvia veio em formato inválido. Tente novamente." }), { status: 502, headers: corsHeaders }); }
