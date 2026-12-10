@@ -65,9 +65,19 @@ export default function App() {
   const [speaking, setSpeaking] = useState(false)
   const [voiceConversation, setVoiceConversation] = useState(false)
   const voiceConversationRef = useRef(false)
+  const recognitionActiveRef = useRef(false)
+  const voiceRestartTimerRef = useRef<number | null>(null)
   const [menuOpen, setMenuOpen] = useState(false)
   const recognition = useRef<SpeechRecognitionLike | null>(null)
   const bottom = useRef<HTMLDivElement>(null)
+
+  useEffect(() => () => {
+    voiceConversationRef.current = false
+    if (voiceRestartTimerRef.current !== null) window.clearTimeout(voiceRestartTimerRef.current)
+    recognition.current?.stop()
+    recognitionActiveRef.current = false
+    if ('speechSynthesis' in window) window.speechSynthesis.cancel()
+  }, [])
 
   useEffect(() => {
     if (!supabase) { setAuthReady(true); return }
@@ -449,6 +459,11 @@ export default function App() {
       setChatError('Este navegador não oferece reconhecimento de voz contínuo. Você pode usar o microfone comum ou digitar.')
       return
     }
+    if (recognitionActiveRef.current) return
+    if (voiceRestartTimerRef.current !== null) {
+      window.clearTimeout(voiceRestartTimerRef.current)
+      voiceRestartTimerRef.current = null
+    }
     const instance = new Engine()
     let receivedTranscript = false
     instance.lang = 'pt-BR'
@@ -458,23 +473,25 @@ export default function App() {
       receivedTranscript = Boolean(transcript)
       setListening(false)
       if (!transcript) return
-      if (voiceConversationRef.current) send(transcript)
+      if (voiceConversationRef.current) void send(transcript)
       else setDraft(transcript)
     }
     instance.onend = () => {
+      if (recognition.current === instance) recognition.current = null
+      recognitionActiveRef.current = false
       setListening(false)
-      // If the user stayed silent, keep the opted-in voice session ready.
-      if (voiceConversationRef.current && !receivedTranscript) {
-        window.setTimeout(() => {
-          if (voiceConversationRef.current && !window.speechSynthesis.speaking) startVoiceListening()
-        }, 700)
+      // Safari/iOS can end a recognition cycle even while voice mode remains enabled.
+      // Restart only after the previous instance has fully ended.
+      if (voiceConversationRef.current && !window.speechSynthesis?.speaking && !receivedTranscript) {
+        voiceRestartTimerRef.current = window.setTimeout(() => {
+          voiceRestartTimerRef.current = null
+          if (voiceConversationRef.current && !recognitionActiveRef.current && !window.speechSynthesis?.speaking) startVoiceListening()
+        }, 900)
       }
     }
     instance.onerror = event => {
       setListening(false)
       const error = event?.error || 'unknown'
-      // iOS Safari may emit these transient events while ending a recognition cycle.
-      // Let onend restart the opted-in session instead of turning voice mode off.
       if (error === 'no-speech' || error === 'aborted') return
       if (error === 'not-allowed' || error === 'service-not-allowed') {
         voiceConversationRef.current = false
@@ -486,16 +503,25 @@ export default function App() {
         setChatError('O navegador pausou a escuta. A Silvia tentará retomar; se não conseguir, toque novamente no botão de conversa por voz.')
       }
     }
-    recognition.current = instance; setListening(true)
+    recognition.current = instance
+    recognitionActiveRef.current = true
+    setListening(true)
     try { instance.start() } catch {
+      recognitionActiveRef.current = false
+      recognition.current = null
       setListening(false)
-      if (voiceConversationRef.current) { voiceConversationRef.current = false; setVoiceConversation(false); setChatError('Não foi possível iniciar o microfone. Verifique a permissão do navegador.') }
+      if (voiceConversationRef.current) {
+        voiceConversationRef.current = false
+        setVoiceConversation(false)
+        setChatError('Não foi possível iniciar o microfone. Verifique a permissão do navegador.')
+      }
     }
   }
 
   function toggleVoiceConversation() {
     if (voiceConversationRef.current) {
       voiceConversationRef.current = false; setVoiceConversation(false)
+      if (voiceRestartTimerRef.current !== null) { window.clearTimeout(voiceRestartTimerRef.current); voiceRestartTimerRef.current = null }
       recognition.current?.stop()
       if ('speechSynthesis' in window) window.speechSynthesis.cancel()
       setListening(false); setSpeaking(false); return
