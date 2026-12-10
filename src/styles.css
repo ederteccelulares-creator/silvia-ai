@@ -338,3 +338,60 @@ footer{border-top:1px solid var(--silvia-line);color:#827a92}
 @keyframes silviaOrbit{to{transform:rotate(360deg)}}
 @keyframes silviaPulse{50%{box-shadow:0 0 0 7px #a76bff22,0 0 25px #a76bff66}}
 @media(prefers-reduced-motion:reduce){.silvia-character,.silvia-aura,.silvia-orbit-one,.silvia-orbit-two,.conversation-avatar-wrap{animation:none!important}}
+
+
+
+/* SILVIA FINAL MOTION LAYER — single source of truth */
+.silvia-stage{
+  position:relative!important;
+  display:grid!important;
+  place-items:center!important;
+  isolation:isolate!important;
+  width:min(100%,560px)!important;
+  height:clamp(270px,38vh,390px)!important;
+  min-height:250px!important;
+  margin:0 auto 10px!important;
+  overflow:visible!important;
+}
+.silvia-character{
+  display:block!important;
+  position:relative!important;
+  z-index:2!important;
+  width:auto!important;
+  height:100%!important;
+  max-width:min(88vw,330px)!important;
+  max-height:390px!important;
+  object-fit:contain!important;
+  object-position:center bottom!important;
+  transform-origin:50% 78%!important;
+  filter:drop-shadow(0 14px 32px rgba(145,83,230,.38))!important;
+  animation:silvia-final-idle 4.8s ease-in-out infinite!important;
+}
+.silvia-character.is-listening{
+  animation:silvia-final-listening 1.35s ease-in-out infinite!important;
+  filter:drop-shadow(0 0 27px rgba(105,219,255,.72))!important;
+}
+.silvia-character.is-speaking{
+  animation:silvia-final-speaking .52s ease-in-out infinite alternate!important;
+  filter:drop-shadow(0 0 30px rgba(194,140,255,.76))!important;
+}
+.silvia-character.is-thinking{
+  animation:silvia-final-thinking 1.7s ease-in-out infinite!important;
+  filter:drop-shadow(0 0 24px rgba(141,99,255,.7))!important;
+}
+.silvia-stage .silvia-aura{animation:silvia-final-aura 3.6s ease-in-out infinite!important}
+.silvia-stage .silvia-orbit-one{animation:silvia-final-orbit 18s linear infinite!important}
+.silvia-stage .silvia-orbit-two{animation:silvia-final-orbit 24s linear infinite reverse!important}
+@keyframes silvia-final-idle{0%,100%{transform:translateY(0) rotate(-.25deg)}50%{transform:translateY(-6px) rotate(.25deg)}}
+@keyframes silvia-final-listening{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-4px) scale(1.018)}}
+@keyframes silvia-final-speaking{from{transform:translateY(0) scale(1)}to{transform:translateY(-3px) scale(1.014)}}
+@keyframes silvia-final-thinking{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-4px) rotate(.6deg)}}
+@keyframes silvia-final-aura{0%,100%{opacity:.58;transform:scale(.96)}50%{opacity:.95;transform:scale(1.06)}}
+@keyframes silvia-final-orbit{to{transform:rotate(342deg)}}
+@media(max-width:760px){
+  .silvia-stage{height:clamp(245px,34vh,330px)!important;min-height:230px!important;width:100%!important;margin-bottom:8px!important}
+  .silvia-character{max-width:min(88vw,285px)!important;max-height:330px!important}
+}
+@media(prefers-reduced-motion:reduce){
+  .silvia-character,.silvia-stage .silvia-aura,.silvia-stage .silvia-orbit-one,.silvia-stage .silvia-orbit-two{animation:none!important}
+}
