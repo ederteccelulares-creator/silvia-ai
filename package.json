@@ -1,7 +1,7 @@
 {
-  "name": "silvia-ai",
+  "name": "silvia-ai-windows",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.2.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -11,10 +11,10 @@
     "build:desktop": "tsc -b && vite build --base=./"
   },
   "dependencies": {
+    "@tauri-apps/api": "^2.5.0",
     "lucide-react": "^0.468.0",
     "react": "^18.3.1",
-    "react-dom": "^18.3.1",
-    "@supabase/supabase-js": "2.120.0"
+    "react-dom": "^18.3.1"
   },
   "devDependencies": {
     "@tauri-apps/cli": "^2.5.0",
