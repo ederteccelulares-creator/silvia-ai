@@ -63,7 +63,7 @@ Deno.serve(async (req: Request) => {
     admin.from("memory_items").select("category,content").eq("user_id", userId).eq("is_active", true)
       .order("created_at", { ascending: false }).limit(20),
     admin.from("calendar_events").select("title,details,location,starts_at,ends_at").eq("user_id", userId)
-      .gte("starts_at", new Date().toISOString()).order("starts_at", { ascending: true }).limit(30)
+      .gte("starts_at", new Date(clientNow).toISOString()).order("starts_at", { ascending: true }).limit(30)
   ]);
   if (historyError) return new Response(JSON.stringify({ error: "Não foi possível carregar o contexto da conversa." }), { status: 500, headers: corsHeaders });
 
@@ -156,7 +156,7 @@ Deno.serve(async (req: Request) => {
   }
 
   // Pesquise na web apenas quando a pergunta exigir informação atual, verificação externa ou quando o usuário pedir pesquisa.
-  const asksWebSearch = /\b(pesquise|pesquisa|procure na internet|busque na internet|pesquisar na web|na internet|mais recente|atualizado|hoje|agora|notícias|noticia|preço atual|cotação|lançamento|últimas informações|presidente|governador|prefeito|primeiro-ministro|ministro atual|quem ocupa|quem é o atual|quem é|quem está|qual é o atual|quanto custa|valor atual)\b/i.test(message);
+  const asksWebSearch = /\\b(pesquise|pesquisa|procure na internet|busque na internet|pesquisar na web|na internet|mais recente|atualizado|notícias|noticia|preço atual|cotação|lançamento|últimas informações|presidente|governador|prefeito|primeiro-ministro|ministro atual|quem ocupa|quem é o atual|quem está atualmente|qual é o atual|quanto custa atualmente|valor atual)\\b/i.test(message);
   const webSearchContext = asksWebSearch
     ? "A pessoa pediu ou precisa de informação atualizada. Use a pesquisa Google integrada para buscar fontes atuais; baseie a resposta nos resultados encontrados, diferencie fatos de incertezas e não invente. Se a pesquisa falhar, informe claramente."
     : "";
@@ -174,7 +174,9 @@ Deno.serve(async (req: Request) => {
         body: JSON.stringify({
           systemInstruction: { parts: [{ text: systemPrompt + (webSearchContext ? "\\n\\n" + webSearchContext : "") }] },
           contents,
-          generationConfig: { temperature: 0.7, maxOutputTokens: 2000, responseMimeType: "application/json", responseSchema },
+          generationConfig: asksWebSearch
+            ? { temperature: 0.4, maxOutputTokens: 2000 }
+            : { temperature: 0.7, maxOutputTokens: 2000, responseMimeType: "application/json", responseSchema },
           ...(asksWebSearch ? { tools: [{ google_search: {} }] } : {})
         })
       });
@@ -231,7 +233,16 @@ Deno.serve(async (req: Request) => {
     return new Response(JSON.stringify({ error: errorMessage }), { status: 502, headers: corsHeaders });
   }
   let structured: { answer?: string; memory_suggestion?: string; memory_category?: string; calendar_suggestion?: { title?: string; details?: string; location?: string; starts_at?: string; ends_at?: string } };
-  try { structured = JSON.parse(outputText); } catch { return new Response(JSON.stringify({ error: "A resposta da Silvia veio em formato inválido. Tente novamente." }), { status: 502, headers: corsHeaders }); }
+  try {
+    const cleaned = outputText.replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "").trim();
+    if (asksWebSearch && !cleaned.startsWith("{")) {
+      structured = { answer: cleaned, memory_suggestion: "", memory_category: "outro", calendar_suggestion: null };
+    } else {
+      structured = JSON.parse(cleaned);
+    }
+  } catch {
+    return new Response(JSON.stringify({ error: "A resposta da Silvia veio em formato inválido. Tente novamente." }), { status: 502, headers: corsHeaders });
+  }
   const reply = typeof structured.answer === "string" ? structured.answer.trim() : "";
   const memorySuggestion = typeof structured.memory_suggestion === "string" ? structured.memory_suggestion.trim().slice(0, 500) : "";
   const allowedCategories = ["preferência", "pessoal", "rotina", "trabalho", "objetivo", "outro"];
