@@ -138,7 +138,7 @@ Deno.serve(async (req: Request) => {
   }
 
   // Resposta determinística para o Natal no Brasil.
-  const asksChristmas = /\\b(natal|dia de natal|quando (?:ser[aá]|é) o natal)\\b/i.test(message);
+  const asksChristmas = /\b(natal|dia de natal|quando (?:ser[aá]|é) o natal)\b/i.test(message);
   if (!outputText && asksChristmas) {
     outputText = JSON.stringify({ answer: "O Natal no Brasil é comemorado em 25 de dezembro, todos os anos. 🎄", memory_suggestion: "", memory_category: "outro", calendar_suggestion: null });
     model = "silvia/known-facts";
@@ -156,7 +156,7 @@ Deno.serve(async (req: Request) => {
   }
 
   // Pesquise na web apenas quando a pergunta exigir informação atual, verificação externa ou quando o usuário pedir pesquisa.
-  const asksWebSearch = /\\b(pesquise|pesquisa|procure na internet|busque na internet|pesquisar na web|na internet|mais recente|atualizado|hoje|agora|notícias|noticia|preço atual|cotação|lançamento|últimas informações|presidente|governador|prefeito|primeiro-ministro|ministro atual|quem ocupa|quem é o atual)\\b/i.test(message);
+  const asksWebSearch = /\b(pesquise|pesquisa|procure na internet|busque na internet|pesquisar na web|na internet|mais recente|atualizado|hoje|agora|notícias|noticia|preço atual|cotação|lançamento|últimas informações|presidente|governador|prefeito|primeiro-ministro|ministro atual|quem ocupa|quem é o atual|quem é|quem está|qual é o atual|quanto custa|valor atual)\b/i.test(message);
   const webSearchContext = asksWebSearch
     ? "A pessoa pediu ou precisa de informação atualizada. Use a pesquisa Google integrada para buscar fontes atuais; baseie a resposta nos resultados encontrados, diferencie fatos de incertezas e não invente. Se a pesquisa falhar, informe claramente."
     : "";
