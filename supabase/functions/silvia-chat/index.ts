@@ -156,12 +156,12 @@ Deno.serve(async (req: Request) => {
   }
 
   // Pesquise na web apenas quando a pergunta exigir informação atual, verificação externa ou quando o usuário pedir pesquisa.
-  const asksWebSearch = /\b(pesquise|pesquisa|procure|busque|pesquisar|internet|web|atual|atualmente|hoje|agora|mais recente|último|última|notícias|notícia|preço|cotação|lançamento|presidente|governador|prefeito|primeiro-ministro|ministro|quem ocupa|quem é|quem está|qual é|quanto custa|valor|resultado|placar|eleição|lei vigente|regra atual)\b/i.test(message);
+  const asksWebSearch = /\b(pesquise|pesquisa|procure na internet|busque na internet|pesquisar na internet|consulte na internet|notícias? recentes?|últimas notícias|mais recente|atualmente|neste momento|agora|hoje|preço atual|cotação|lançamento|presidente|governador|prefeito|primeiro-ministro|ministro|quem ocupa|quem está no cargo|eleição|resultado de hoje|placar|lei vigente|regra atual)\b/i.test(message) || /\bquem é (?:o|a) (?:presidente|governador|prefeito|ministro)\b/i.test(message);
   const webSearchContext = asksWebSearch
     ? "A pergunta exige informação atual ou verificação externa. Pesquise com Google Search antes de responder. Responda diretamente à pergunta, em português brasileiro, usando os resultados encontrados. Não mude para agenda, lembretes ou conselhos. Se não houver fonte confiável, diga que não conseguiu confirmar."
     : "";
-  if (asksWebSearch && !geminiKey) {
-    return new Response(JSON.stringify({ error: "A pesquisa na internet ainda não está ativada. Configure a chave GEMINI_API_KEY nos segredos do Supabase para a Silvia pesquisar e verificar informações atuais." }), { status: 503, headers: corsHeaders });
+  if (asksWebSearch && !geminiKey && !groqKey) {
+    return new Response(JSON.stringify({ error: "A pesquisa na internet não está configurada. É necessário ativar Gemini ou Groq no servidor." }), { status: 503, headers: corsHeaders });
   }
 
   // Gemini is the primary provider; Groq is the automatic fallback. API keys remain server-side.
@@ -196,10 +196,10 @@ Deno.serve(async (req: Request) => {
     }
   }
 
-  if (!outputText && groqKey && !asksWebSearch) {
+  if (!outputText && groqKey) {
     try {
       const groqMessages = [
-        { role: "system", content: systemPrompt + "\n\nResponda exclusivamente com um objeto JSON válido contendo answer, memory_suggestion, memory_category e calendar_suggestion." },
+        { role: "system", content: systemPrompt + (asksWebSearch ? "\n\nEsta pergunta exige pesquisa na internet. Use a ferramenta browser_search antes de responder. Responda diretamente, em português brasileiro, com fatos verificados e fontes quando disponíveis. Se não encontrar confirmação confiável, diga isso claramente." : "\n\nResponda exclusivamente com um objeto JSON válido contendo answer, memory_suggestion, memory_category e calendar_suggestion.") },
         ...historyItems.map((item) => ({
           role: item.role === "assistant" ? "assistant" : "user",
           content: String(item.content || "")
@@ -213,7 +213,7 @@ Deno.serve(async (req: Request) => {
           messages: groqMessages,
           temperature: 0.7,
           max_tokens: 2000,
-          response_format: { type: "json_object" }
+          ...(asksWebSearch ? { tools: [{ type: "browser_search" }] } : { response_format: { type: "json_object" } })
         })
       });
       if (!groqResponse.ok) {
@@ -221,7 +221,7 @@ Deno.serve(async (req: Request) => {
       } else {
         const data = await groqResponse.json();
         outputText = String(data.choices?.[0]?.message?.content || "").trim();
-        model = Deno.env.get("GROQ_MODEL") || "openai/gpt-oss-120b";
+        model = "groq/" + (Deno.env.get("GROQ_MODEL") || "openai/gpt-oss-120b") + (asksWebSearch ? "+browser_search" : "");
       }
     } catch (error) {
       providerErrors.push("Groq indisponível: " + String(error).slice(0, 180));
@@ -231,7 +231,7 @@ Deno.serve(async (req: Request) => {
   if (!outputText) {
     console.error("Nenhum provedor de IA conseguiu responder:", providerErrors.join("; "));
     const errorMessage = asksWebSearch
-      ? "Não consegui consultar fontes atuais na internet agora. Tente novamente em instantes; não vou inventar uma resposta."
+      ? "Não consegui verificar essa informação na internet agora. Os serviços de pesquisa estão temporariamente indisponíveis ou atingiram seus limites. Não vou inventar uma resposta; tente novamente mais tarde."
       : "Não foi possível obter resposta dos provedores de IA. Verifique as chaves e os limites de uso do Gemini e da Groq.";
     return new Response(JSON.stringify({ error: errorMessage }), { status: 502, headers: corsHeaders });
   }
