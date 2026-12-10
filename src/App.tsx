@@ -12,7 +12,7 @@ type CalendarEvent = { id: string; title: string; details: string | null; locati
 type MemoryItem = { id: string; category: string; content: string; is_active: boolean; created_at: string }
 type SpeechRecognitionLike = {
   lang: string; interimResults: boolean; onresult: ((event: { results: { [index: number]: { [index: number]: { transcript: string } } } }) => void) | null
-  onend: (() => void) | null; onerror: (() => void) | null; start: () => void; stop: () => void
+  onend: (() => void) | null; onerror: ((event: { error?: string }) => void) | null; start: () => void; stop: () => void
 }
 declare global { interface Window { SpeechRecognition?: new () => SpeechRecognitionLike; webkitSpeechRecognition?: new () => SpeechRecognitionLike } }
 
@@ -470,9 +470,21 @@ export default function App() {
         }, 700)
       }
     }
-    instance.onerror = () => {
+    instance.onerror = event => {
       setListening(false)
-      if (voiceConversationRef.current) { voiceConversationRef.current = false; setVoiceConversation(false); setChatError('A escuta foi interrompida pelo navegador. Ative novamente para continuar.') }
+      const error = event?.error || 'unknown'
+      // iOS Safari may emit these transient events while ending a recognition cycle.
+      // Let onend restart the opted-in session instead of turning voice mode off.
+      if (error === 'no-speech' || error === 'aborted') return
+      if (error === 'not-allowed' || error === 'service-not-allowed') {
+        voiceConversationRef.current = false
+        setVoiceConversation(false)
+        setChatError('O acesso ao microfone foi bloqueado. Permita o microfone nas configurações do Safari e tente novamente.')
+        return
+      }
+      if (voiceConversationRef.current) {
+        setChatError('O navegador pausou a escuta. A Silvia tentará retomar; se não conseguir, toque novamente no botão de conversa por voz.')
+      }
     }
     recognition.current = instance; setListening(true)
     try { instance.start() } catch {
